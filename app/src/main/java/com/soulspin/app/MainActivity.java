@@ -140,12 +140,13 @@ public class MainActivity extends Activity {
         add(content, text("✧     ·     ☾     ·     ✧", 18, LAVENDER, false), -2, 4);
         if ("home".equals(page)) homePage();
         else if ("spin".equals(page)) spinPage();
+        else if ("slots".equals(page)) slotsPage();
         else if ("saved".equals(page)) savedPage();
         else if ("library".equals(page)) libraryPage();
         else settingsPage();
         LinearLayout nav = row(); nav.setPadding(dp(6), dp(8), dp(6), dp(8)); nav.setBackgroundColor(0xFF0D1530);
-        String[] labels = {"⌂\nHome", "✧\nSpin", "♡\nSaved", "⚙\nSettings"};
-        String[] keys = {"home", "spin", "saved", "settings"};
+        String[] labels = {"⌂\nHome", "🎰\nSlots", "✧\nWisdom", "♡\nSaved", "⚙\nSettings"};
+        String[] keys = {"home", "slots", "spin", "saved", "settings"};
         for (int i=0;i<labels.length;i++) {
             final String key = keys[i];
             Button b = new Button(this); b.setText(labels[i]); b.setTextSize(11); b.setAllCaps(false);
@@ -162,7 +163,8 @@ public class MainActivity extends Activity {
     private void homePage() {
         int i = dailyIndex();
         card("TODAY'S REFLECTION", "“" + wisdom[i][0] + "”\n\n— " + wisdom[i][1]);
-        add(content, button("✧  Explore SoulSpin", true, () -> showPage("spin")), 54, 18);
+        add(content, button("🎰  PLAY THE SLOT GAME", true, () -> showPage("slots")), 58, 18);
+        add(content, button("✧  Explore SoulSpin Wisdom", false, () -> showPage("spin")), 52, 8);
         add(content, button("☼  Browse the wisdom library", false, () -> { selectedTheme = -1; showPage("library"); }), 50, 8);
         moodCheckIn();
         card("A MOMENT TO PAUSE", "Take one slow breath. Notice what is here without needing to change it. Carry one small intention into the rest of your day.");
@@ -269,6 +271,102 @@ public class MainActivity extends Activity {
         add(content, button("↗  Share this reflection", false, () -> shareReflection(currentQuote)), 50, 8);
         card("A GENTLE REMINDER", "This is a mindfulness experience, not a prediction or a promise. Keep what feels meaningful and leave the rest.");
     }
+
+    private void slotsPage() {
+        card("SOULSPIN SLOTS", "A little cosmic luck, just for fun. Spin with virtual coins, collect rewards, and enjoy the journey. Coins have no cash value and cannot be wagered or redeemed.");
+        int startingCoins = prefs.getInt("slot_coins", 500);
+        TextView balance = text("✦  " + startingCoins + " COINS", 24, GOLD, true);
+        add(content, balance, -2, 12);
+        String today = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
+        boolean claimed = today.equals(prefs.getString("slot_daily_claim", ""));
+        TextView status = text("Each spin costs 10 coins. Match two or three symbols to win.", 14, 0xFFE8EDFA, false);
+        final Button[] dailyRef = new Button[1];
+        Button daily = button(claimed ? "✓  DAILY BONUS CLAIMED" : "🎁  CLAIM DAILY BONUS (+100)", !claimed, () -> {
+            if (today.equals(prefs.getString("slot_daily_claim", ""))) return;
+            int updated = prefs.getInt("slot_coins", 500) + 100;
+            prefs.edit().putInt("slot_coins", updated).putString("slot_daily_claim", today).apply();
+            balance.setText("✦  " + updated + " COINS");
+            dailyRef[0].setText("✓  DAILY BONUS CLAIMED");
+            dailyRef[0].setEnabled(false);
+            status.setText("A little gift for showing up today. Enjoy your 100 bonus coins!");
+        });
+        dailyRef[0] = daily;
+        add(content, daily, 52, 8);
+        add(content, text("MATCH THE COSMIC SYMBOLS", 13, AQUA, true), -2, 18);
+        LinearLayout reels = row();
+        reels.setPadding(dp(4), dp(12), dp(4), dp(12));
+        String[] icons = {"☾", "☀", "✦", "💎", "❋", "☯"};
+        TextView[] cells = new TextView[3];
+        for (int j = 0; j < 3; j++) {
+            cells[j] = text("✧", 38, GOLD, true);
+            GradientDrawable reel = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFF354574, 0xFF151D3D});
+            reel.setCornerRadius(dp(18));
+            reel.setStroke(dp(2), 0xAA9C8CFF);
+            cells[j].setBackground(reel);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(100), 1);
+            lp.setMargins(dp(4), 0, dp(4), 0);
+            reels.addView(cells[j], lp);
+        }
+        add(content, reels, 124, 6);
+        add(content, status, -2, 8);
+        Button spin = button("✧  SPIN  •  10 COINS  ✧", true, () -> {});
+        spin.setOnClickListener(v -> {
+            int coins = prefs.getInt("slot_coins", 500);
+            if (coins < 10) {
+                status.setText("You're out of coins. Come back tomorrow for your daily 100-coin bonus.");
+                return;
+            }
+            spin.setEnabled(false);
+            int afterBet = coins - 10;
+            prefs.edit().putInt("slot_coins", afterBet).apply();
+            balance.setText("✦  " + afterBet + " COINS");
+            status.setText("The reels are turning...");
+            final Random random = new Random();
+            final int[] ticks = {0};
+            final Runnable[] roll = new Runnable[1];
+            roll[0] = () -> {
+                for (TextView cell : cells) {
+                    cell.setText(icons[random.nextInt(icons.length)]);
+                    cell.animate().scaleX(1.08f).scaleY(1.08f).setDuration(80)
+                            .withEndAction(() -> cell.animate().scaleX(1f).scaleY(1f).setDuration(100).start()).start();
+                }
+                ticks[0]++;
+                if (ticks[0] < 12) {
+                    content.postDelayed(roll[0], 75 + ticks[0] * 16);
+                } else {
+                    int a = random.nextInt(icons.length);
+                    int b = random.nextInt(icons.length);
+                    int c = random.nextInt(icons.length);
+                    cells[0].setText(icons[a]);
+                    cells[1].setText(icons[b]);
+                    cells[2].setText(icons[c]);
+                    int win = 0;
+                    String result;
+                    if (a == b && b == c) {
+                        int[] multipliers = {25, 20, 15, 12, 10, 8};
+                        win = 10 * multipliers[a];
+                        result = "COSMIC JACKPOT! Three matching symbols!";
+                    } else if (a == b || a == c || b == c) {
+                        win = 20;
+                        result = "Nice match! Two symbols line up.";
+                    } else {
+                        result = "No match this time. The next spin may surprise you.";
+                    }
+                    int total = prefs.getInt("slot_coins", 500) + win;
+                    prefs.edit().putInt("slot_coins", total).apply();
+                    balance.setText("✦  " + total + " COINS");
+                    status.setText(win > 0 ? result + " You won " + win + " coins!" : result);
+                    spin.setEnabled(true);
+                }
+            };
+            roll[0].run();
+        });
+        add(content, spin, 58, 14);
+        card("HOW THE REWARDS WORK", "Three matching symbols: 80–250 coins depending on the symbol. Two matching symbols: 20 coins. No match: no payout. Every player also receives a 100-coin daily bonus.");
+        card("PLAY FAIR, PLAY FOR FUN", "SoulSpin coins are virtual entertainment points only. They cannot be purchased, transferred, exchanged for cash, or redeemed for prizes.");
+    }
+
     private void libraryPage() {
         add(content, text("THE WISDOM LIBRARY", 18, GOLD, true), -2, 16);
         add(content, text("Choose a theme for the kind of reflection you need today.", 14, 0xFFE8EDFA, false), -2, 4);
@@ -327,7 +425,7 @@ public class MainActivity extends Activity {
             for(int i=0;i<wisdom.length;i++) prefs.edit().remove("saved_"+i).apply();
             Toast.makeText(this,"Saved reflections cleared",Toast.LENGTH_SHORT).show();
         }),50,12);
-        add(content,text("Version 0.6.0  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
+        add(content,text("Version 0.7.0  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
     }
     private void shareReflection(int index) {
         String message = "“" + wisdom[index][0] + "”\n\n— SoulSpin\n\nA moment for reflection.";
