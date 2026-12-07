@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.animation.ValueAnimator;
 import android.view.animation.DecelerateInterpolator;
 import android.content.SharedPreferences;
+import android.content.Intent;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
@@ -41,7 +42,31 @@ public class MainActivity extends Activity {
         {"Every sunrise offers a quiet invitation to begin.", "SoulSpin"},
         {"Let your values be the compass when the road feels unclear.", "SoulSpin"},
         {"You can hold hope and uncertainty at the same time.", "SoulSpin"},
-        {"Small moments of awareness can change the shape of a day.", "SoulSpin"}
+        {"Small moments of awareness can change the shape of a day.", "SoulSpin"},
+        {"Let your next breath be a small beginning.", "SoulSpin"},
+        {"Not every question needs an answer today.", "SoulSpin"},
+        {"Make space for the quiet joy of simply being here.", "SoulSpin"},
+        {"Your path can be meaningful even when it looks different from others.", "SoulSpin"},
+        {"Patience is the kindness you offer a process still unfolding.", "SoulSpin"},
+        {"Notice what nourishes you, then make room for more of it.", "SoulSpin"},
+        {"You can move forward without carrying every yesterday with you.", "SoulSpin"},
+        {"Stillness is not empty; it can be full of possibility.", "SoulSpin"},
+        {"Let compassion be part of the way you speak to yourself.", "SoulSpin"},
+        {"Some of the strongest roots grow where no one can see.", "SoulSpin"},
+        {"Give your attention to what you wish to help grow.", "SoulSpin"},
+        {"One peaceful moment can become the beginning of a gentler day.", "SoulSpin"},
+        {"Release what is not yours to carry.", "SoulSpin"},
+        {"Curiosity can turn an ordinary moment into discovery.", "SoulSpin"},
+        {"Be present for the small things; they are your life, too.", "SoulSpin"},
+        {"Your pace is allowed to be human.", "SoulSpin"},
+        {"Let gratitude open a window, not close your eyes to difficulty.", "SoulSpin"},
+        {"Strength can look like asking for help.", "SoulSpin"},
+        {"Every pause gives you a chance to choose with care.", "SoulSpin"},
+        {"Allow change to teach you without defining you.", "SoulSpin"},
+        {"Speak to your own heart with the tenderness you offer a friend.", "SoulSpin"},
+        {"Hope can be quiet and still be real.", "SoulSpin"},
+        {"Begin where your feet are. This moment is enough to start.", "SoulSpin"},
+        {"Let today be guided by meaning, not hurry.", "SoulSpin"}
     };
     private final String[] symbols = {"☼", "☾", "✦", "❋", "◇", "ॐ", "✧", "☯"};
     private SharedPreferences prefs;
@@ -209,6 +234,7 @@ public class MainActivity extends Activity {
             prefs.edit().putBoolean("saved_" + currentQuote, true).apply();
             Toast.makeText(this, "Reflection saved", Toast.LENGTH_SHORT).show();
         }), 50, 10);
+        add(content, button("↗  Share this reflection", false, () -> shareReflection(currentQuote)), 50, 8);
         card("A GENTLE REMINDER", "This is a mindfulness experience, not a prediction or a promise. Keep what feels meaningful and leave the rest.");
     }
     private void savedPage() {
@@ -236,7 +262,15 @@ public class MainActivity extends Activity {
             for(int i=0;i<wisdom.length;i++) prefs.edit().remove("saved_"+i).apply();
             Toast.makeText(this,"Saved reflections cleared",Toast.LENGTH_SHORT).show();
         }),50,12);
-        add(content,text("Version 0.3.2  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
+        add(content,text("Version 0.4.0  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
+    }
+    private void shareReflection(int index) {
+        String message = "“" + wisdom[index][0] + "”\n\n— SoulSpin\n\nA moment for reflection.";
+        Intent share = new Intent(Intent.ACTION_SEND);
+        share.setType("text/plain");
+        share.putExtra(Intent.EXTRA_SUBJECT, "A SoulSpin reflection");
+        share.putExtra(Intent.EXTRA_TEXT, message);
+        startActivity(Intent.createChooser(share, "Share a little wisdom"));
     }
     private void startSound() {
         try {
