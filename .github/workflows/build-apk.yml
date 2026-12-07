@@ -23,7 +23,7 @@ jobs:
       - name: Apply updated SoulSpin app code
         run: cp app/src/main/java/com/soulspin/app/MainActivity.java project/app/src/main/java/com/soulspin/app/MainActivity.java
 
-      - name: Give this troubleshooting build a separate app identity
+      - name: Give this 0.7.0 game build a distinct install identity
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -36,10 +36,10 @@ jobs:
           if "applicationIdSuffix" in source:
               print("An applicationIdSuffix is already configured; leaving it unchanged.")
           elif gradle_file.suffix == ".kts":
-              source = source.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix = ".preview"', 1)
+              source = source.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix = ".preview070"', 1)
               gradle_file.write_text(source)
           else:
-              source = source.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix ".preview"', 1)
+              source = source.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix ".preview070"', 1)
               gradle_file.write_text(source)
           print(f"Configured separate preview identity in {gradle_file}")
           PY
