@@ -279,15 +279,18 @@ public class MainActivity extends Activity {
         add(content, balance, -2, 12);
         String today = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
         boolean claimed = today.equals(prefs.getString("slot_daily_claim", ""));
+        TextView status = text("Each spin costs 10 coins. Match two or three symbols to win.", 14, 0xFFE8EDFA, false);
+        final Button[] dailyRef = new Button[1];
         Button daily = button(claimed ? "✓  DAILY BONUS CLAIMED" : "🎁  CLAIM DAILY BONUS (+100)", !claimed, () -> {
             if (today.equals(prefs.getString("slot_daily_claim", ""))) return;
             int updated = prefs.getInt("slot_coins", 500) + 100;
             prefs.edit().putInt("slot_coins", updated).putString("slot_daily_claim", today).apply();
             balance.setText("✦  " + updated + " COINS");
-            daily.setText("✓  DAILY BONUS CLAIMED");
-            daily.setEnabled(false);
+            dailyRef[0].setText("✓  DAILY BONUS CLAIMED");
+            dailyRef[0].setEnabled(false);
             status.setText("A little gift for showing up today. Enjoy your 100 bonus coins!");
         });
+        dailyRef[0] = daily;
         add(content, daily, 52, 8);
         add(content, text("MATCH THE COSMIC SYMBOLS", 13, AQUA, true), -2, 18);
         LinearLayout reels = row();
@@ -306,7 +309,6 @@ public class MainActivity extends Activity {
             reels.addView(cells[j], lp);
         }
         add(content, reels, 124, 6);
-        TextView status = text("Each spin costs 10 coins. Match two or three symbols to win.", 14, 0xFFE8EDFA, false);
         add(content, status, -2, 8);
         Button spin = button("✧  SPIN  •  10 COINS  ✧", true, () -> {});
         spin.setOnClickListener(v -> {
