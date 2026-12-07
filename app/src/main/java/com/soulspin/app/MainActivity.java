@@ -74,6 +74,8 @@ public class MainActivity extends Activity {
     private MediaPlayer player;
     private boolean soundOn = false;
     private int currentQuote = 0;
+    private int selectedTheme = -1;
+    private final String[] themes = {"Stillness", "Courage", "Gratitude", "Growth"};
     private TextView soundStatus;
 
     @Override public void onCreate(Bundle state) {
@@ -139,6 +141,7 @@ public class MainActivity extends Activity {
         if ("home".equals(page)) homePage();
         else if ("spin".equals(page)) spinPage();
         else if ("saved".equals(page)) savedPage();
+        else if ("library".equals(page)) libraryPage();
         else settingsPage();
         LinearLayout nav = row(); nav.setPadding(dp(6), dp(8), dp(6), dp(8)); nav.setBackgroundColor(0xFF0D1530);
         String[] labels = {"⌂\nHome", "✧\nSpin", "♡\nSaved", "⚙\nSettings"};
@@ -160,6 +163,7 @@ public class MainActivity extends Activity {
         int i = dailyIndex();
         card("TODAY'S REFLECTION", "“" + wisdom[i][0] + "”\n\n— " + wisdom[i][1]);
         add(content, button("✧  Explore SoulSpin", true, () -> showPage("spin")), 54, 18);
+        add(content, button("☼  Browse the wisdom library", false, () -> { selectedTheme = -1; showPage("library"); }), 50, 8);
         card("A MOMENT TO PAUSE", "Take one slow breath. Notice what is here without needing to change it. Carry one small intention into the rest of your day.");
         card("YOUR JOURNEY", "Discover a reflection, save words that resonate, and create a quiet moment whenever you need one.");
         add(content, button("♡  Save today's reflection", false, () -> {
@@ -237,6 +241,39 @@ public class MainActivity extends Activity {
         add(content, button("↗  Share this reflection", false, () -> shareReflection(currentQuote)), 50, 8);
         card("A GENTLE REMINDER", "This is a mindfulness experience, not a prediction or a promise. Keep what feels meaningful and leave the rest.");
     }
+    private void libraryPage() {
+        add(content, text("THE WISDOM LIBRARY", 18, GOLD, true), -2, 16);
+        add(content, text("Choose a theme for the kind of reflection you need today.", 14, 0xFFE8EDFA, false), -2, 4);
+        LinearLayout themesRow = column();
+        String[] labels = {"All reflections", "Stillness", "Courage", "Gratitude", "Growth"};
+        for (int t = 0; t < labels.length; t++) {
+            final int theme = t - 1;
+            boolean active = selectedTheme == theme;
+            add(themesRow, button((active ? "✦  " : "") + labels[t], active,
+                    () -> { selectedTheme = theme; showPage("library"); }), 48, 6);
+        }
+        add(content, themesRow, -2, 8);
+        int shown = 0;
+        for (int i = 0; i < wisdom.length; i++) {
+            if (selectedTheme >= 0 && i % themes.length != selectedTheme) continue;
+            shown++;
+            final int index = i;
+            LinearLayout item = column();
+            item.setPadding(dp(12), dp(10), dp(12), dp(10));
+            item.setBackground(shape(PANEL, 0xFF35476C));
+            add(item, text(themes[i % themes.length].toUpperCase(Locale.US), 11, AQUA, true), -2, 0);
+            add(item, text("“" + wisdom[i][0] + "”", 16, 0xFFFFF4D6, false), -2, 4);
+            LinearLayout actions = row();
+            Button save = button(prefs.getBoolean("saved_" + i, false) ? "♥ Saved" : "♡ Save", false,
+                    () -> { prefs.edit().putBoolean("saved_" + index, true).apply(); showPage("library"); });
+            Button share = button("↗ Share", false, () -> shareReflection(index));
+            actions.addView(save, new LinearLayout.LayoutParams(0, dp(44), 1));
+            actions.addView(share, new LinearLayout.LayoutParams(0, dp(44), 1));
+            add(item, actions, 48, 6);
+            add(content, item, -2, 10);
+        }
+        if (shown == 0) card("NO REFLECTIONS", "Choose another theme to explore more wisdom.");
+    }
     private void savedPage() {
         add(content, text("YOUR SAVED WISDOM", 16, GOLD, true), -2, 16);
         int count = 0;
@@ -262,7 +299,7 @@ public class MainActivity extends Activity {
             for(int i=0;i<wisdom.length;i++) prefs.edit().remove("saved_"+i).apply();
             Toast.makeText(this,"Saved reflections cleared",Toast.LENGTH_SHORT).show();
         }),50,12);
-        add(content,text("Version 0.4.0  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
+        add(content,text("Version 0.5.0  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
     }
     private void shareReflection(int index) {
         String message = "“" + wisdom[index][0] + "”\n\n— SoulSpin\n\nA moment for reflection.";
