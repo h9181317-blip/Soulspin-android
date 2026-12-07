@@ -1,0 +1,196 @@
+package com.soulspin.app;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.media.MediaPlayer;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.content.SharedPreferences;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+public class MainActivity extends Activity {
+    private static final int BG = 0xFF070B20, PANEL = 0xFF111B38, GOLD = 0xFFE7BE68;
+    private final String[][] wisdom = {
+        {"Within stillness, a new way of seeing begins.", "SoulSpin"},
+        {"You do not have to see the whole path to take one gentle step.", "SoulSpin"},
+        {"Let wonder be the doorway, and kindness the way through.", "SoulSpin"},
+        {"Like the stars, you can shine without asking the night for permission.", "SoulSpin"},
+        {"Return to this moment. It is where your life is unfolding.", "SoulSpin"},
+        {"The roots of peace grow quietly beneath the surface.", "SoulSpin"},
+        {"Listen closely: even silence can make room for insight.", "SoulSpin"},
+        {"Your attention is a garden. Give it something worth growing.", "SoulSpin"},
+        {"A softer response can be a powerful act of courage.", "SoulSpin"},
+        {"You are allowed to begin again, as many times as you need.", "SoulSpin"},
+        {"Growth is often quiet before it becomes visible.", "SoulSpin"},
+        {"Make room for what brings your spirit back to life.", "SoulSpin"},
+        {"The present moment is not an obstacle; it is the place to begin.", "SoulSpin"},
+        {"Choose the next kind thing, even if it is small.", "SoulSpin"},
+        {"Let go of the need to bloom on someone else's schedule.", "SoulSpin"},
+        {"A grateful heart can notice light in ordinary places.", "SoulSpin"},
+        {"Rest is part of the journey, not a departure from it.", "SoulSpin"},
+        {"Be curious about the person you are becoming.", "SoulSpin"},
+        {"Peace grows when you give yourself permission to pause.", "SoulSpin"},
+        {"Your worth is not measured by how much you accomplish.", "SoulSpin"},
+        {"Every sunrise offers a quiet invitation to begin.", "SoulSpin"},
+        {"Let your values be the compass when the road feels unclear.", "SoulSpin"},
+        {"You can hold hope and uncertainty at the same time.", "SoulSpin"},
+        {"Small moments of awareness can change the shape of a day.", "SoulSpin"}
+    };
+    private final String[] symbols = {"☼", "☾", "✦", "❋", "◇", "ॐ", "✧", "☯"};
+    private SharedPreferences prefs;
+    private LinearLayout root, content;
+    private MediaPlayer player;
+    private boolean soundOn = false;
+    private int currentQuote = 0;
+    private TextView soundStatus;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("soulspin", MODE_PRIVATE);
+        showPage("home");
+    }
+
+    private GradientDrawable shape(int color, int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color); d.setCornerRadius(dp(20));
+        if (stroke != 0) d.setStroke(dp(1), stroke);
+        return d;
+    }
+    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
+    private TextView text(String s, int size, int color, boolean bold) {
+        TextView t = new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
+        t.setGravity(Gravity.CENTER); t.setPadding(dp(6), dp(5), dp(6), dp(5));
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
+    private LinearLayout column() {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l;
+    }
+    private LinearLayout row() {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER); return l;
+    }
+    private void add(LinearLayout parent, View child, int h, int top) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, h < 0 ? h : dp(h));
+        p.topMargin = dp(top); parent.addView(child, p);
+    }
+    private Button button(String label, boolean primary, Runnable action) {
+        Button b = new Button(this); b.setText(label); b.setAllCaps(false);
+        b.setTextSize(15); b.setTextColor(primary ? BG : 0xFFF4D58A);
+        b.setBackground(shape(primary ? GOLD : 0xFF1A294B, primary ? 0 : 0xFF35476C));
+        b.setOnClickListener(v -> action.run()); return b;
+    }
+    private void card(String heading, String body) {
+        LinearLayout c = column(); c.setPadding(dp(16), dp(12), dp(16), dp(12)); c.setBackground(shape(PANEL, 0xFF29385D));
+        add(c, text(heading, 14, GOLD, true), -2, 0);
+        add(c, text(body, 16, 0xFFE8EDFA, false), -2, 4);
+        add(content, c, -2, 12);
+    }
+    private void showPage(String page) {
+        root = column(); root.setBackgroundColor(BG);
+        ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true);
+        content = column(); content.setPadding(dp(20), dp(12), dp(20), dp(20));
+        scroll.addView(content); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView brand = text("✧  S O U L S P I N  ✧", 24, GOLD, true);
+        add(content, brand, -2, 12);
+        add(content, text("REFLECT  •  ALIGN  •  RISE", 11, 0xFFB9C8E9, false), -2, 0);
+        if ("home".equals(page)) homePage();
+        else if ("spin".equals(page)) spinPage();
+        else if ("saved".equals(page)) savedPage();
+        else settingsPage();
+        LinearLayout nav = row(); nav.setPadding(dp(6), dp(8), dp(6), dp(8)); nav.setBackgroundColor(0xFF0D1530);
+        String[] labels = {"⌂\nHome", "✧\nSpin", "♡\nSaved", "⚙\nSettings"};
+        String[] keys = {"home", "spin", "saved", "settings"};
+        for (int i=0;i<labels.length;i++) {
+            final String key = keys[i];
+            Button b = new Button(this); b.setText(labels[i]); b.setTextSize(11); b.setAllCaps(false);
+            b.setTextColor(key.equals(page) ? GOLD : 0xFFB9C8E9);
+            b.setBackgroundColor(0x00000000); b.setOnClickListener(v -> showPage(key));
+            nav.addView(b, new LinearLayout.LayoutParams(0, dp(58), 1));
+        }
+        root.addView(nav); setContentView(root);
+    }
+    private int dailyIndex() {
+        String day = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
+        return Math.abs(day.hashCode()) % wisdom.length;
+    }
+    private void homePage() {
+        int i = dailyIndex();
+        card("TODAY'S REFLECTION", "“" + wisdom[i][0] + "”\n\n— " + wisdom[i][1]);
+        add(content, button("✧  Explore SoulSpin", true, () -> showPage("spin")), 54, 18);
+        card("A MOMENT TO PAUSE", "Take one slow breath. Notice what is here without needing to change it. Carry one small intention into the rest of your day.");
+        card("YOUR JOURNEY", "Discover a reflection, save words that resonate, and create a quiet moment whenever you need one.");
+        add(content, button("♡  Save today's reflection", false, () -> {
+            prefs.edit().putBoolean("saved_" + i, true).apply();
+            Toast.makeText(this, "Reflection saved", Toast.LENGTH_SHORT).show();
+        }), 50, 12);
+    }
+    private void spinPage() {
+        card("THE WISDOM ORBIT", "Let the symbols settle. Your spin reveals a reflection for contemplation — no wagers, points, or pressure.");
+        LinearLayout reels = row(); reels.setPadding(dp(6), dp(18), dp(6), dp(18));
+        TextView[] cells = new TextView[3];
+        for (int j=0;j<3;j++) {
+            cells[j] = text("✧", 42, GOLD, true); cells[j].setBackground(shape(0xFF1B2A4A, 0xFF53638A));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(94), 1); p.setMargins(dp(4),0,dp(4),0); reels.addView(cells[j],p);
+        }
+        add(content, reels, 112, 12);
+        TextView quote = text("“" + wisdom[currentQuote][0] + "”", 20, 0xFFFFF4D6, false);
+        add(content, quote, -2, 16);
+        TextView attribution = text("— " + wisdom[currentQuote][1], 13, GOLD, false);
+        add(content, attribution, -2, 4);
+        add(content, button("✧  SPIN FOR WISDOM  ✧", true, () -> {
+            Random r = new Random();
+            for (TextView cell : cells) cell.setText(symbols[r.nextInt(symbols.length)]);
+            currentQuote = r.nextInt(wisdom.length);
+            quote.setText("“" + wisdom[currentQuote][0] + "”");
+            attribution.setText("— " + wisdom[currentQuote][1]);
+        }), 58, 20);
+        add(content, button("♡  Save this reflection", false, () -> {
+            prefs.edit().putBoolean("saved_" + currentQuote, true).apply();
+            Toast.makeText(this, "Reflection saved", Toast.LENGTH_SHORT).show();
+        }), 50, 10);
+        card("A GENTLE REMINDER", "This is a mindfulness experience, not a prediction or a promise. Keep what feels meaningful and leave the rest.");
+    }
+    private void savedPage() {
+        add(content, text("YOUR SAVED WISDOM", 16, GOLD, true), -2, 16);
+        int count = 0;
+        for (int i=0;i<wisdom.length;i++) if (prefs.getBoolean("saved_"+i, false)) {
+            final int index=i; count++;
+            LinearLayout c=column(); c.setPadding(dp(12),dp(8),dp(12),dp(8)); c.setBackground(shape(PANEL,0xFF29385D));
+            add(c,text("“"+wisdom[i][0]+"”",16,0xFFFFF4D6,false),-2,0);
+            add(c,button("Remove from saved",false,()->{prefs.edit().remove("saved_"+index).apply();showPage("saved");}),44,4);
+            add(content,c,-2,10);
+        }
+        if (count==0) card("NOTHING SAVED YET", "When a reflection speaks to you, tap the heart to keep it here for another day.");
+    }
+    private void settingsPage() {
+        card("AMBIENT SOUND", "A gentle looping soundscape inspired by the idea of resonance. It is an artistic ambience, not a measurement or reproduction of Earth's Schumann resonance.");
+        soundStatus = text(soundOn ? "Ambient sound is on" : "Ambient sound is off", 14, GOLD, true);
+        add(content,soundStatus,-2,8);
+        add(content,button(soundOn ? "Turn sound off" : "Turn sound on",true,()->{
+            if(soundOn) stopSound(); else startSound();
+            showPage("settings");
+        }),52,8);
+        card("ABOUT SOULSPIN", "SoulSpin is a quiet space for spiritual reflection, symbolic discovery, and mindful pauses. The wisdom messages are original reflections created for this app.");
+        add(content,button("Clear all saved reflections",false,()->{
+            for(int i=0;i<wisdom.length;i++) prefs.edit().remove("saved_"+i).apply();
+            Toast.makeText(this,"Saved reflections cleared",Toast.LENGTH_SHORT).show();
+        }),50,12);
+        add(content,text("Version 0.2.0  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
+    }
+    private void startSound() {
+        try {
+            if(player==null) { player=MediaPlayer.create(this,R.raw.ambient_loop); if(player==null)return; player.setLooping(true); }
+            player.start(); soundOn=true;
+        } catch(Exception e) { soundOn=false; Toast.makeText(this,"Audio could not be started",Toast.LENGTH_SHORT).show(); }
+    }
+    private void stopSound() {
+        if(player!=null && player.isPlaying()) player.pause(); soundOn=false;
+    }
+    @Override protected void onPause() { super.onPause(); if(player!=null && player.isPlaying()) player.pause(); soundOn=false; }
+    @Override protected void onDestroy() { if(player!=null){player.release();player=null;} super.onDestroy(); }
+}
