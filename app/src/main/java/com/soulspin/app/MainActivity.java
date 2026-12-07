@@ -94,10 +94,14 @@ public class MainActivity extends Activity {
         add(content, c, -2, 12);
     }
     private void showPage(String page) {
-        root = column();\n        GradientDrawable cosmic = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF111B3D, BG, 0xFF17112F});\n        root.setBackground(cosmic);
+        root = column();
+        GradientDrawable cosmic = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF111B3D, BG, 0xFF17112F});
+        root.setBackground(cosmic);
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true);
         content = column(); content.setPadding(dp(20), dp(12), dp(20), dp(20));
-        scroll.addView(content); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));\n        content.setAlpha(0f); content.setTranslationY(dp(10));\n        content.animate().alpha(1f).translationY(0).setDuration(420).setInterpolator(new DecelerateInterpolator()).start();
+        scroll.addView(content); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        content.setAlpha(0f); content.setTranslationY(dp(10));
+        content.animate().alpha(1f).translationY(0).setDuration(420).setInterpolator(new DecelerateInterpolator()).start();
         TextView brand = text("✧  S O U L S P I N  ✧", 24, GOLD, true);
         add(content, brand, -2, 12);
         add(content, text("REFLECT  •  ALIGN  •  RISE", 11, 0xFFB9C8E9, false), -2, 0);
@@ -137,7 +141,10 @@ public class MainActivity extends Activity {
         LinearLayout reels = row(); reels.setPadding(dp(6), dp(18), dp(6), dp(18));
         TextView[] cells = new TextView[3];
         for (int j=0;j<3;j++) {
-            cells[j] = text("✧", 42, GOLD, true);\n            GradientDrawable reelGlow = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF344574, 0xFF171F42});\n            reelGlow.setCornerRadius(dp(18)); reelGlow.setStroke(dp(1), 0xAA9C8CFF); cells[j].setBackground(reelGlow);\n            cells[j].setShadowLayer(dp(10), 0, 0, 0x889C8CFF);
+            cells[j] = text("✧", 42, GOLD, true);
+            GradientDrawable reelGlow = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF344574, 0xFF171F42});
+            reelGlow.setCornerRadius(dp(18)); reelGlow.setStroke(dp(1), 0xAA9C8CFF); cells[j].setBackground(reelGlow);
+            cells[j].setShadowLayer(dp(10), 0, 0, 0x889C8CFF);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(94), 1); p.setMargins(dp(4),0,dp(4),0); reels.addView(cells[j],p);
         }
         add(content, reels, 112, 12);
