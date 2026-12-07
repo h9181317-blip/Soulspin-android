@@ -141,6 +141,25 @@ public class MainActivity extends Activity {
             prefs.edit().putBoolean("saved_" + i, true).apply();
             Toast.makeText(this, "Reflection saved", Toast.LENGTH_SHORT).show();
         }), 50, 12);
+        card("TODAY'S INTENTION", "Choose one gentle intention to carry with you today.");
+        String dayKey = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
+        String intentionKey = "intention_" + dayKey;
+        EditText intention = new EditText(this);
+        intention.setTextColor(0xFFFFF4D6);
+        intention.setHintTextColor(0xFF9EABC8);
+        intention.setHint("Today, I want to...");
+        intention.setText(prefs.getString(intentionKey, ""));
+        intention.setTextSize(16);
+        intention.setGravity(Gravity.TOP | Gravity.START);
+        intention.setMinLines(2);
+        intention.setMaxLines(3);
+        intention.setPadding(dp(14), dp(12), dp(14), dp(12));
+        intention.setBackground(shape(0xFF111B38, 0xFF45537A));
+        add(content, intention, -2, 8);
+        add(content, button("Save today's intention", false, () -> {
+            prefs.edit().putString(intentionKey, intention.getText().toString().trim()).apply();
+            Toast.makeText(this, "Today's intention saved", Toast.LENGTH_SHORT).show();
+        }), 50, 8);
     }
     private void spinPage() {
         card("THE WISDOM ORBIT", "Let the symbols settle. Your spin reveals a reflection for contemplation — no wagers, points, or pressure.");
@@ -217,17 +236,27 @@ public class MainActivity extends Activity {
             for(int i=0;i<wisdom.length;i++) prefs.edit().remove("saved_"+i).apply();
             Toast.makeText(this,"Saved reflections cleared",Toast.LENGTH_SHORT).show();
         }),50,12);
-        add(content,text("Version 0.3.1  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
+        add(content,text("Version 0.3.2  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
     }
     private void startSound() {
         try {
             if(player==null) { player=MediaPlayer.create(this,R.raw.ambient_loop); if(player==null)return; player.setLooping(true); }
             player.start(); soundOn=true;
+            prefs.edit().putBoolean("ambient_enabled", true).apply();
         } catch(Exception e) { soundOn=false; Toast.makeText(this,"Audio could not be started",Toast.LENGTH_SHORT).show(); }
     }
     private void stopSound() {
-        if(player!=null && player.isPlaying()) player.pause(); soundOn=false;
+        if(player!=null && player.isPlaying()) player.pause();
+        soundOn=false;
+        prefs.edit().putBoolean("ambient_enabled", false).apply();
     }
     @Override protected void onPause() { super.onPause(); if(player!=null && player.isPlaying()) player.pause(); soundOn=false; }
+    @Override protected void onResume() {
+        super.onResume();
+        if (prefs != null && prefs.getBoolean("ambient_enabled", false)) {
+            startSound();
+            if (soundStatus != null) soundStatus.setText("Ambient sound is on");
+        }
+    }
     @Override protected void onDestroy() { if(player!=null){player.release();player=null;} super.onDestroy(); }
 }
