@@ -6,6 +6,9 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
 
 jobs:
   build:
@@ -17,6 +20,9 @@ jobs:
 
       - name: Extract SoulSpin project
         run: unzip -o SoulSpin-Android-Starter.zip -d project
+
+      - name: Apply updated SoulSpin app code
+        run: cp app/src/main/java/com/soulspin/app/MainActivity.java project/app/src/main/java/com/soulspin/app/MainActivity.java
 
       - name: Set up Java
         uses: actions/setup-java@v4
