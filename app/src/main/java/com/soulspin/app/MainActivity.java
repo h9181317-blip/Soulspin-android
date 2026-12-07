@@ -164,6 +164,7 @@ public class MainActivity extends Activity {
         card("TODAY'S REFLECTION", "“" + wisdom[i][0] + "”\n\n— " + wisdom[i][1]);
         add(content, button("✧  Explore SoulSpin", true, () -> showPage("spin")), 54, 18);
         add(content, button("☼  Browse the wisdom library", false, () -> { selectedTheme = -1; showPage("library"); }), 50, 8);
+        moodCheckIn();
         card("A MOMENT TO PAUSE", "Take one slow breath. Notice what is here without needing to change it. Carry one small intention into the rest of your day.");
         card("YOUR JOURNEY", "Discover a reflection, save words that resonate, and create a quiet moment whenever you need one.");
         add(content, button("♡  Save today's reflection", false, () -> {
@@ -189,6 +190,33 @@ public class MainActivity extends Activity {
             prefs.edit().putString(intentionKey, intention.getText().toString().trim()).apply();
             Toast.makeText(this, "Today's intention saved", Toast.LENGTH_SHORT).show();
         }), 50, 8);
+    }
+    private void moodCheckIn() {
+        String day = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
+        String key = "mood_" + day;
+        String savedMood = prefs.getString(key, "");
+        card("HOW ARE YOU ARRIVING TODAY?", "There is no right answer. Choose the feeling that best describes this moment.");
+        String[] moods = {"Peaceful", "Hopeful", "Uncertain", "Overwhelmed"};
+        String[] notes = {
+            "Protect a little space for the calm you have found.",
+            "Give your hope one small action to grow through today.",
+            "You do not need the whole map. One gentle step is enough.",
+            "Pause, breathe, and let the next thing be smaller."
+        };
+        for (int i = 0; i < moods.length; i++) {
+            final int choice = i;
+            boolean selected = moods[i].equals(savedMood);
+            add(content, button((selected ? "✦  " : "") + moods[i], selected,
+                    () -> {
+                        prefs.edit().putString(key, moods[choice]).apply();
+                        Toast.makeText(this, "Check-in saved", Toast.LENGTH_SHORT).show();
+                        showPage("home");
+                    }), 46, 6);
+        }
+        if (!savedMood.isEmpty()) {
+            int index = Arrays.asList(moods).indexOf(savedMood);
+            if (index >= 0) card("A THOUGHT FOR THIS MOMENT", notes[index]);
+        }
     }
     private void spinPage() {
         card("THE WISDOM ORBIT", "Let the symbols settle. Your spin reveals a reflection for contemplation — no wagers, points, or pressure.");
@@ -299,7 +327,7 @@ public class MainActivity extends Activity {
             for(int i=0;i<wisdom.length;i++) prefs.edit().remove("saved_"+i).apply();
             Toast.makeText(this,"Saved reflections cleared",Toast.LENGTH_SHORT).show();
         }),50,12);
-        add(content,text("Version 0.5.0  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
+        add(content,text("Version 0.6.0  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
     }
     private void shareReflection(int index) {
         String message = "“" + wisdom[index][0] + "”\n\n— SoulSpin\n\nA moment for reflection.";
