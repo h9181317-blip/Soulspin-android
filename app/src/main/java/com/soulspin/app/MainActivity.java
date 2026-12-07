@@ -88,7 +88,11 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> action.run()); return b;
     }
     private void card(String heading, String body) {
-        LinearLayout c = column(); c.setPadding(dp(16), dp(12), dp(16), dp(12)); c.setBackground(shape(PANEL, 0xFF29385D));
+        LinearLayout c = column(); c.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable panel = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF202D57, 0xFF111B38, 0xFF191A3B});
+        panel.setCornerRadius(dp(22)); panel.setStroke(dp(1), 0x665D6AA0);
+        c.setBackground(panel); c.setElevation(dp(3));
         add(c, text(heading, 14, GOLD, true), -2, 0);
         add(c, text(body, 16, 0xFFE8EDFA, false), -2, 4);
         add(content, c, -2, 12);
@@ -102,9 +106,11 @@ public class MainActivity extends Activity {
         scroll.addView(content); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         content.setAlpha(0f); content.setTranslationY(dp(10));
         content.animate().alpha(1f).translationY(0).setDuration(420).setInterpolator(new DecelerateInterpolator()).start();
-        TextView brand = text("✧  S O U L S P I N  ✧", 24, GOLD, true);
-        add(content, brand, -2, 12);
-        add(content, text("REFLECT  •  ALIGN  •  RISE", 11, 0xFFB9C8E9, false), -2, 0);
+        TextView brand = text("✦  S O U L S P I N  ✦", 25, GOLD, true);
+        brand.setShadowLayer(dp(14), 0, 0, 0xAA9C8CFF);
+        add(content, brand, -2, 16);
+        add(content, text("A LITTLE SPACE BETWEEN THE STARS", 10, 0xFFC2C9EA, true), -2, 0);
+        add(content, text("✧     ·     ☾     ·     ✧", 18, LAVENDER, false), -2, 4);
         if ("home".equals(page)) homePage();
         else if ("spin".equals(page)) spinPage();
         else if ("saved".equals(page)) savedPage();
@@ -152,13 +158,34 @@ public class MainActivity extends Activity {
         add(content, quote, -2, 16);
         TextView attribution = text("— " + wisdom[currentQuote][1], 13, GOLD, false);
         add(content, attribution, -2, 4);
-        add(content, button("✧  SPIN FOR WISDOM  ✧", true, () -> {
-            Random r = new Random();
-            for (TextView cell : cells) cell.setText(symbols[r.nextInt(symbols.length)]);
-            currentQuote = r.nextInt(wisdom.length);
-            quote.setText("“" + wisdom[currentQuote][0] + "”");
-            attribution.setText("— " + wisdom[currentQuote][1]);
-        }), 58, 20);
+        Button spinButton = button("✧  SPIN FOR WISDOM  ✧", true, () -> {
+            // The listener below runs the animated symbol sequence.
+        });
+        spinButton.setOnClickListener(v -> {
+            final Random r = new Random();
+            spinButton.setEnabled(false);
+            spinButton.setText("✧  FINDING YOUR REFLECTION  ✧");
+            final int[] ticks = {0};
+            final Runnable[] roll = new Runnable[1];
+            roll[0] = () -> {
+                for (TextView cell : cells) {
+                    cell.setText(symbols[r.nextInt(symbols.length)]);
+                    cell.animate().scaleX(1.08f).scaleY(1.08f).setDuration(90)
+                            .withEndAction(() -> cell.animate().scaleX(1f).scaleY(1f).setDuration(120).start()).start();
+                }
+                ticks[0]++;
+                if (ticks[0] < 9) content.postDelayed(roll[0], 75 + ticks[0] * 22);
+                else {
+                    currentQuote = r.nextInt(wisdom.length);
+                    quote.setText("“" + wisdom[currentQuote][0] + "”");
+                    attribution.setText("— " + wisdom[currentQuote][1]);
+                    quote.setAlpha(0f); quote.animate().alpha(1f).setDuration(420).start();
+                    spinButton.setEnabled(true); spinButton.setText("✧  SPIN AGAIN  ✧");
+                }
+            };
+            roll[0].run();
+        });
+        add(content, spinButton, 58, 20);
         add(content, button("♡  Save this reflection", false, () -> {
             prefs.edit().putBoolean("saved_" + currentQuote, true).apply();
             Toast.makeText(this, "Reflection saved", Toast.LENGTH_SHORT).show();
@@ -190,7 +217,7 @@ public class MainActivity extends Activity {
             for(int i=0;i<wisdom.length;i++) prefs.edit().remove("saved_"+i).apply();
             Toast.makeText(this,"Saved reflections cleared",Toast.LENGTH_SHORT).show();
         }),50,12);
-        add(content,text("Version 0.2.0  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
+        add(content,text("Version 0.3.1  •  Made for moments of stillness",11,0xFF9EABC8,false),-2,20);
     }
     private void startSound() {
         try {
