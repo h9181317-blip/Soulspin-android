@@ -162,6 +162,7 @@ public class MainActivity extends Activity {
             // The listener below runs the animated symbol sequence.
         });
         spinButton.setOnClickListener(v -> {
+            final Random r = new Random();
             spinButton.setEnabled(false);
             spinButton.setText("✧  FINDING YOUR REFLECTION  ✧");
             final int[] ticks = {0};
