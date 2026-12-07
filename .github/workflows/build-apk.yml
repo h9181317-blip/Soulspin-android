@@ -1,4 +1,3 @@
-
 name: Build SoulSpin APK
 
 on:
@@ -24,6 +23,27 @@ jobs:
       - name: Apply updated SoulSpin app code
         run: cp app/src/main/java/com/soulspin/app/MainActivity.java project/app/src/main/java/com/soulspin/app/MainActivity.java
 
+      - name: Give this troubleshooting build a separate app identity
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          groovy = Path("project/app/build.gradle")
+          kotlin = Path("project/app/build.gradle.kts")
+          gradle_file = groovy if groovy.exists() else kotlin
+          if not gradle_file.exists():
+              raise SystemExit("Could not find app/build.gradle or app/build.gradle.kts")
+          source = gradle_file.read_text()
+          if "applicationIdSuffix" in source:
+              print("An applicationIdSuffix is already configured; leaving it unchanged.")
+          elif gradle_file.suffix == ".kts":
+              source = source.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix = ".preview"', 1)
+              gradle_file.write_text(source)
+          else:
+              source = source.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix ".preview"', 1)
+              gradle_file.write_text(source)
+          print(f"Configured separate preview identity in {gradle_file}")
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -41,5 +61,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SoulSpin-APK
+          name: SoulSpin-Preview-APK
           path: project/app/build/outputs/apk/debug/*.apk
