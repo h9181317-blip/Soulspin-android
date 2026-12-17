@@ -27,20 +27,27 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           groovy = Path("project/app/build.gradle")
           kotlin = Path("project/app/build.gradle.kts")
           gradle_file = groovy if groovy.exists() else kotlin
           if not gradle_file.exists():
               raise SystemExit("Could not find app/build.gradle or app/build.gradle.kts")
+
           source = gradle_file.read_text()
-          import re
-          source = re.sub(r'applicationIdSuffix\s*=\s*["\'][^"\']+["\']', 'applicationIdSuffix = ".preview071"', source)
-          source = re.sub(r'applicationIdSuffix\s+["\'][^"\']+["\']', 'applicationIdSuffix ".preview071"', source)
-          if "applicationIdSuffix" not in source:
-              if gradle_file.suffix == ".kts":
-              source = source.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix = ".preview071"', 1)
-              else:
-              source = source.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix ".preview071"', 1)
+          if gradle_file.suffix == ".kts":
+              suffix_line = '        applicationIdSuffix = ".preview072"'
+              pattern = r'applicationIdSuffix\s*=\s*["\'][^"\']+["\']'
+          else:
+              suffix_line = '        applicationIdSuffix ".preview072"'
+              pattern = r'applicationIdSuffix\s+["\'][^"\']+["\']'
+
+          if re.search(pattern, source):
+              source = re.sub(pattern, suffix_line.strip(), source, count=1)
+          else:
+              source = source.replace("defaultConfig {", "defaultConfig {\n" + suffix_line, 1)
+
           gradle_file.write_text(source)
           print(f"Configured fresh install identity in {gradle_file}")
           PY
