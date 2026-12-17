@@ -273,98 +273,136 @@ public class MainActivity extends Activity {
     }
 
     private void slotsPage() {
-        card("SOULSPIN SLOTS", "A little cosmic luck, just for fun. Spin with virtual coins, collect rewards, and enjoy the journey. Coins have no cash value and cannot be wagered or redeemed.");
+        card("SOULSPIN COSMIC REELS", "Five columns. Four rows. Twenty glowing symbols. Match symbols across a row from the left to collect virtual coins. No cash value, wagers, purchases, or prize redemption.");
         int startingCoins = prefs.getInt("slot_coins", 500);
-        TextView balance = text("✦  " + startingCoins + " COINS", 24, GOLD, true);
-        add(content, balance, -2, 12);
+        TextView balance = text("✦  " + startingCoins + " COSMIC COINS", 22, GOLD, true);
+        add(content, balance, -2, 10);
         String today = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
         boolean claimed = today.equals(prefs.getString("slot_daily_claim", ""));
-        TextView status = text("Each spin costs 10 coins. Match two or three symbols to win.", 14, 0xFFE8EDFA, false);
+        TextView status = text("Line up 3, 4, or 5 matching symbols from the left.", 13, 0xFFE8EDFA, false);
         final Button[] dailyRef = new Button[1];
-        Button daily = button(claimed ? "✓  DAILY BONUS CLAIMED" : "🎁  CLAIM DAILY BONUS (+100)", !claimed, () -> {
+        Button daily = button(claimed ? "✓  DAILY BONUS CLAIMED" : "✧  CLAIM DAILY GIFT  +100", !claimed, () -> {
             if (today.equals(prefs.getString("slot_daily_claim", ""))) return;
             int updated = prefs.getInt("slot_coins", 500) + 100;
             prefs.edit().putInt("slot_coins", updated).putString("slot_daily_claim", today).apply();
-            balance.setText("✦  " + updated + " COINS");
+            balance.setText("✦  " + updated + " COSMIC COINS");
             dailyRef[0].setText("✓  DAILY BONUS CLAIMED");
             dailyRef[0].setEnabled(false);
-            status.setText("A little gift for showing up today. Enjoy your 100 bonus coins!");
+            status.setText("A little cosmic gift has been added to your balance.");
         });
         dailyRef[0] = daily;
-        add(content, daily, 52, 8);
-        add(content, text("MATCH THE COSMIC SYMBOLS", 13, AQUA, true), -2, 18);
-        LinearLayout reels = row();
-        reels.setPadding(dp(4), dp(12), dp(4), dp(12));
-        String[] icons = {"☾", "☀", "✦", "💎", "❋", "☯"};
-        TextView[] cells = new TextView[3];
-        for (int j = 0; j < 3; j++) {
-            cells[j] = text("✧", 38, GOLD, true);
-            GradientDrawable reel = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xFF354574, 0xFF151D3D});
-            reel.setCornerRadius(dp(18));
-            reel.setStroke(dp(2), 0xAA9C8CFF);
-            cells[j].setBackground(reel);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(100), 1);
-            lp.setMargins(dp(4), 0, dp(4), 0);
-            reels.addView(cells[j], lp);
+        add(content, daily, 50, 8);
+        add(content, text("✦  THE CELESTIAL REEL CHAMBER  ✦", 12, AQUA, true), -2, 18);
+
+        final String[] icons = {"☾", "☀", "✦", "◇", "❋", "☯", "ॐ", "✧"};
+        final int rows = 4, cols = 5;
+        final TextView[][] cells = new TextView[rows][cols];
+        LinearLayout reelFrame = column();
+        reelFrame.setPadding(dp(5), dp(8), dp(5), dp(8));
+        GradientDrawable frame = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF263866, 0xFF11172F, 0xFF30204F});
+        frame.setCornerRadius(dp(22));
+        frame.setStroke(dp(2), 0xAA9C8CFF);
+        reelFrame.setBackground(frame);
+        reelFrame.setElevation(dp(8));
+        for (int r = 0; r < rows; r++) {
+            LinearLayout reelRow = row();
+            for (int c = 0; c < cols; c++) {
+                TextView cell = text("✧", 23, GOLD, true);
+                GradientDrawable tile = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                        new int[]{0xFF394C7A, 0xFF151D3D});
+                tile.setCornerRadius(dp(11));
+                tile.setStroke(dp(1), 0x889C8CFF);
+                cell.setBackground(tile);
+                cell.setShadowLayer(dp(7), 0, 0, 0xAA9C8CFF);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(49), 1);
+                lp.setMargins(dp(2), dp(3), dp(2), dp(3));
+                reelRow.addView(cell, lp);
+                cells[r][c] = cell;
+            }
+            reelFrame.addView(reelRow, new LinearLayout.LayoutParams(-1, -2));
         }
-        add(content, reels, 124, 6);
-        add(content, status, -2, 8);
-        Button spin = button("✧  SPIN  •  10 COINS  ✧", true, () -> {});
+        add(content, reelFrame, -2, 8);
+        add(content, status, -2, 12);
+
+        Button spin = button("✧  SPIN THE COSMOS  •  10 COINS  ✧", true, () -> {});
         spin.setOnClickListener(v -> {
             int coins = prefs.getInt("slot_coins", 500);
             if (coins < 10) {
-                status.setText("You're out of coins. Come back tomorrow for your daily 100-coin bonus.");
+                status.setText("Not enough coins. Your daily gift can help you play again.");
                 return;
             }
             spin.setEnabled(false);
             int afterBet = coins - 10;
             prefs.edit().putInt("slot_coins", afterBet).apply();
-            balance.setText("✦  " + afterBet + " COINS");
-            status.setText("The reels are turning...");
+            balance.setText("✦  " + afterBet + " COSMIC COINS");
+            status.setText("The cosmic field is shifting...");
             final Random random = new Random();
+            final int[][] result = new int[rows][cols];
             final int[] ticks = {0};
             final Runnable[] roll = new Runnable[1];
             roll[0] = () -> {
-                for (TextView cell : cells) {
-                    cell.setText(icons[random.nextInt(icons.length)]);
-                    cell.animate().scaleX(1.08f).scaleY(1.08f).setDuration(80)
-                            .withEndAction(() -> cell.animate().scaleX(1f).scaleY(1f).setDuration(100).start()).start();
+                for (int r = 0; r < rows; r++) {
+                    for (int c = 0; c < cols; c++) {
+                        cells[r][c].setText(icons[random.nextInt(icons.length)]);
+                        cells[r][c].setAlpha(0.72f + random.nextFloat() * 0.28f);
+                    }
                 }
                 ticks[0]++;
-                if (ticks[0] < 12) {
-                    content.postDelayed(roll[0], 75 + ticks[0] * 16);
+                if (ticks[0] < 15) {
+                    content.postDelayed(roll[0], 65 + ticks[0] * 15);
                 } else {
-                    int a = random.nextInt(icons.length);
-                    int b = random.nextInt(icons.length);
-                    int c = random.nextInt(icons.length);
-                    cells[0].setText(icons[a]);
-                    cells[1].setText(icons[b]);
-                    cells[2].setText(icons[c]);
+                    for (int r = 0; r < rows; r++) {
+                        for (int c = 0; c < cols; c++) {
+                            result[r][c] = random.nextInt(icons.length);
+                            cells[r][c].setText(icons[result[r][c]]);
+                            cells[r][c].setAlpha(1f);
+                        }
+                    }
                     int win = 0;
-                    String result;
-                    if (a == b && b == c) {
-                        int[] multipliers = {25, 20, 15, 12, 10, 8};
-                        win = 10 * multipliers[a];
-                        result = "COSMIC JACKPOT! Three matching symbols!";
-                    } else if (a == b || a == c || b == c) {
-                        win = 20;
-                        result = "Nice match! Two symbols line up.";
-                    } else {
-                        result = "No match this time. The next spin may surprise you.";
+                    int winningCells = 0;
+                    for (int r = 0; r < rows; r++) {
+                        int symbol = result[r][0];
+                        int streak = 1;
+                        while (streak < cols && result[r][streak] == symbol) streak++;
+                        if (streak >= 3) {
+                            int lineWin = streak == 3 ? 15 : (streak == 4 ? 45 : 120);
+                            win += lineWin;
+                            winningCells += streak;
+                            for (int c = 0; c < streak; c++) {
+                                TextView cell = cells[r][c];
+                                cell.setBackground(shape(0xFF57447B, GOLD));
+                                cell.animate().scaleX(1.16f).scaleY(1.16f).alpha(0.65f)
+                                        .setDuration(180).withEndAction(() ->
+                                        cell.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                                                .setDuration(220).start()).start();
+                            }
+                        }
                     }
                     int total = prefs.getInt("slot_coins", 500) + win;
                     prefs.edit().putInt("slot_coins", total).apply();
-                    balance.setText("✦  " + total + " COINS");
-                    status.setText(win > 0 ? result + " You won " + win + " coins!" : result);
+                    balance.setText("✦  " + total + " COSMIC COINS");
+                    if (win > 0) {
+                        status.setText("✦  COSMIC ALIGNMENT!  " + winningCells
+                                + " symbols connected. You earned " + win + " coins!");
+                        TextView burst = text("✧  ✦  ✧  COSMIC WIN  ✧  ✦  ✧", 19, GOLD, true);
+                        burst.setShadowLayer(dp(18), 0, 0, 0xFFFFB84D);
+                        add(content, burst, -2, 8);
+                        burst.setAlpha(0f);
+                        burst.animate().alpha(1f).scaleX(1.08f).scaleY(1.08f)
+                                .setDuration(500).start();
+                    } else {
+                        status.setText("The symbols drift apart. Take another spin when you're ready.");
+                    }
                     spin.setEnabled(true);
                 }
             };
             roll[0].run();
         });
         add(content, spin, 58, 14);
-        card("HOW THE REWARDS WORK", "Three matching symbols: 80–250 coins depending on the symbol. Two matching symbols: 20 coins. No match: no payout. Every player also receives a 100-coin daily bonus.");
-        card("PLAY FAIR, PLAY FOR FUN", "SoulSpin coins are virtual entertainment points only. They cannot be purchased, transferred, exchanged for cash, or redeemed for prizes.");
+        card("COSMIC PAYLINES", "A line of 3 matching symbols from the left earns 15 coins. Four in a row earns 45. Five in a row earns 120. Multiple horizontal lines can win on one spin.");
+        card("VIRTUAL REWARDS ONLY", "Coins are free virtual entertainment points. They cannot be purchased, transferred, exchanged for cash, or redeemed for prizes. The daily gift adds 100 coins.");
+        card("A MOMENT OF WONDER", "Enjoy the light, symbols, and motion. SoulSpin is designed for entertainment and reflection, not prediction or financial reward.");
     }
 
     private void libraryPage() {
