@@ -23,7 +23,7 @@ jobs:
       - name: Apply updated SoulSpin app code
         run: cp app/src/main/java/com/soulspin/app/MainActivity.java project/app/src/main/java/com/soulspin/app/MainActivity.java
 
-      - name: Give this 0.7.0 game build a distinct install identity
+      - name: Give this build a fresh install identity
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -33,15 +33,16 @@ jobs:
           if not gradle_file.exists():
               raise SystemExit("Could not find app/build.gradle or app/build.gradle.kts")
           source = gradle_file.read_text()
-          if "applicationIdSuffix" in source:
-              print("An applicationIdSuffix is already configured; leaving it unchanged.")
-          elif gradle_file.suffix == ".kts":
-              source = source.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix = ".preview070"', 1)
-              gradle_file.write_text(source)
-          else:
-              source = source.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix ".preview070"', 1)
-              gradle_file.write_text(source)
-          print(f"Configured separate preview identity in {gradle_file}")
+          import re
+          source = re.sub(r'applicationIdSuffix\s*=\s*["\'][^"\']+["\']', 'applicationIdSuffix = ".preview071"', source)
+          source = re.sub(r'applicationIdSuffix\s+["\'][^"\']+["\']', 'applicationIdSuffix ".preview071"', source)
+          if "applicationIdSuffix" not in source:
+              if gradle_file.suffix == ".kts":
+                  source = source.replace("defaultConfig {", 'defaultConfig {\\n        applicationIdSuffix = ".preview071"', 1)
+              else:
+                  source = source.replace("defaultConfig {", 'defaultConfig {\\n        applicationIdSuffix ".preview071"', 1)
+          gradle_file.write_text(source)
+          print(f"Configured fresh install identity in {gradle_file}")
           PY
 
       - name: Set up Java
