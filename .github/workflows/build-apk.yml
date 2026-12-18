@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - soulspin-slots-standalone
   pull_request:
     branches:
       - main
@@ -37,7 +38,7 @@ jobs:
 
           source = gradle_file.read_text()
           if gradle_file.suffix == ".kts":
-              suffix_line = '        applicationIdSuffix = ".preview072"'
+              suffix_line = '        applicationIdSuffix = ".slots01"'
               pattern = r'applicationIdSuffix\s*=\s*["\'][^"\']+["\']'
           else:
               suffix_line = '        applicationIdSuffix ".preview072"'
@@ -69,5 +70,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SoulSpin-Preview-APK
+          name: SoulSpin-Slots-APK
           path: project/app/build/outputs/apk/debug/*.apk
