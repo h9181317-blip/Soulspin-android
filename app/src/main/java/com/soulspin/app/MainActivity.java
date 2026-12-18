@@ -13,7 +13,7 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    private static final int BG=0xFF070B20, GOLD=0xFFFFD778, AQUA=0xFF70E4DD, LAV=0xFFB5A1FF;
+    private static final int BG=0xFF070B20, GOLD=0xFFFFD778, AQUA=0xFF70E4DD, LAV=0xFFB5A1FF;\n    private static final int[] SYMBOL_COLORS={0xFFFFD166,0xFF9AA8FF,0xFFFF80C8,0xFF75E6FF,0xFFFF91C8,0xFF75E8D2,0xFFC5A2FF,0xFFFFB5E8};
     private static final String[] SYMBOLS={"☀","☾","✦","◇","❋","☯","ॐ","✧"};
     private static final String[] NAMES={"Solar Crown","Moon","Star","Crystal","Lotus","Balance","Om","Stardust"};
     private static final int[] MULT={10,8,7,6,5,4,3,2};
@@ -99,9 +99,9 @@ public class MainActivity extends Activity {
         for(int r=0;r<4;r++){
             LinearLayout line=horizontal();
             for(int c=0;c<5;c++){
-                TextView cell=label(SYMBOLS[random.nextInt(SYMBOLS.length)],24,GOLD,true);
+                int symbol=random.nextInt(SYMBOLS.length);\n                TextView cell=label(SYMBOLS[symbol],27,SYMBOL_COLORS[symbol],true);
                 cell.setBackground(panel(0xFF3B4B78,0xFF151D3D,0x889C8CFF));
-                cell.setShadowLayer(dp(8),0,0,0xAA9C8CFF);
+                cell.setShadowLayer(dp(12),0,0,SYMBOL_COLORS[symbol]);
                 LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(54),1);
                 p.setMargins(dp(2),dp(3),dp(2),dp(3));line.addView(cell,p);cells[r][c]=cell;
             }
