@@ -13,9 +13,10 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    private static final int BG=0xFF070B20, GOLD=0xFFFFD778, AQUA=0xFF70E4DD, LAV=0xFFB5A1FF;\n    private static final int[] SYMBOL_COLORS={0xFFFFD166,0xFF9AA8FF,0xFFFF80C8,0xFF75E6FF,0xFFFF91C8,0xFF75E8D2,0xFFC5A2FF,0xFFFFB5E8};
-    private static final String[] SYMBOLS={"☀","☾","✦","◇","❋","☯","ॐ","✧"};
-    private static final String[] NAMES={"Solar Crown","Moon","Star","Crystal","Lotus","Balance","Om","Stardust"};
+    private static final int BG=0xFF090B1D, GOLD=0xFFFFD36A, AQUA=0xFF70E4DD, LAV=0xFFB5A1FF;
+    private static final int[] SYMBOL_COLORS={0xFFFFD34E,0xFFFFE7A0,0xFF71C8FF,0xFFFF6B8A,0xFFFFD166,0xFFB5A1FF,0xFFFFA95E,0xFF7DE6D2};
+    private static final String[] SYMBOLS={"7","🔔","♦","🍒","✦","☾","☀","ॐ"};
+    private static final String[] NAMES={"Lucky Seven","Golden Bell","Diamond","Cherry","Cosmic Star","Moon","Solar Crown","Om"};
     private static final int[] MULT={10,8,7,6,5,4,3,2};
     private static final int[][] LINES={
         {0,0,0,0,0},{1,1,1,1,1},{2,2,2,2,2},{3,3,3,3,3},
@@ -26,7 +27,7 @@ public class MainActivity extends Activity {
     };
     private SharedPreferences prefs;
     private LinearLayout content;
-    private TextView balanceView, statusView, levelView, statsView;
+    private TextView balanceView, statusView, levelView, statsView, winBanner;
     private TextView[][] cells=new TextView[4][5];
     private Button spinButton;
     private int bet=10;
@@ -70,13 +71,14 @@ public class MainActivity extends Activity {
     private void setCoins(int n){prefs.edit().putInt("coins",n).apply();if(balanceView!=null)balanceView.setText("✦  "+n+" COSMIC COINS");}
     private void showGame(){
         LinearLayout root=vertical();
-        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF171B45,BG,0xFF28143F});
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF351A3B,0xFF090B1D,0xFF142A50});
         root.setBackground(bg);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
         content=vertical();content.setPadding(dp(14),dp(10),dp(14),dp(18));scroll.addView(content);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         add(content,label("✦  S O U L S P I N  ✦",27,GOLD,true),-2,12);
-        add(content,label("THE CELESTIAL REEL CHAMBER",11,AQUA,true),-2,0);
+        add(content,label("★  THE CELESTIAL REEL CHAMBER  ★",11,AQUA,true),-2,0);
+        add(content,label("●  ◆  ●  ◆  ●  ◆  ●  ◆  ●",15,GOLD,true),-2,1);
         add(content,label("A universe of symbols. A moment of wonder.",13,0xFFC6CDEA,false),-2,2);
         balanceView=label("✦  "+coins()+" COSMIC COINS",21,GOLD,true);add(content,balanceView,-2,12);
         levelView=label("",13,AQUA,true);add(content,levelView,-2,2);
@@ -95,12 +97,13 @@ public class MainActivity extends Activity {
     }
     private void buildReels(){
         LinearLayout frame=vertical();frame.setPadding(dp(5),dp(8),dp(5),dp(8));
-        frame.setBackground(panel(0xFF344477,0xFF11152F,0xFFB5A1FF));frame.setElevation(dp(8));
+        frame.setBackground(panel(0xFF8B642D,0xFF25152E,0xFFFFD36A));frame.setElevation(dp(8));
         for(int r=0;r<4;r++){
             LinearLayout line=horizontal();
             for(int c=0;c<5;c++){
-                int symbol=random.nextInt(SYMBOLS.length);\n                TextView cell=label(SYMBOLS[symbol],27,SYMBOL_COLORS[symbol],true);
-                cell.setBackground(panel(0xFF3B4B78,0xFF151D3D,0x889C8CFF));
+                int symbol=random.nextInt(SYMBOLS.length);
+                TextView cell=label(SYMBOLS[symbol],27,SYMBOL_COLORS[symbol],true);
+                cell.setBackground(panel(0xFF26365C,0xFF10172D,0xFFFFD36A));
                 cell.setShadowLayer(dp(12),0,0,SYMBOL_COLORS[symbol]);
                 LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(54),1);
                 p.setMargins(dp(2),dp(3),dp(2),dp(3));line.addView(cell,p);cells[r][c]=cell;
@@ -154,7 +157,7 @@ public class MainActivity extends Activity {
                 result[r][c]=random.nextInt(SYMBOLS.length);
                 cells[r][c].setText(SYMBOLS[result[r][c]]);
                 cells[r][c].setRotation(0);cells[r][c].setAlpha(1f);
-                cells[r][c].setBackground(panel(0xFF3B4B78,0xFF151D3D,0x889C8CFF));
+                cells[r][c].setBackground(panel(0xFF26365C,0xFF10172D,0xFFFFD36A));
             }
             settle(result);
         }};
@@ -183,10 +186,20 @@ public class MainActivity extends Activity {
         setCoins(total);updateLevel();updateStats();
         if(payout>0){
             statusView.setText("✦ COSMIC ALIGNMENT!  "+hitLines+" paylines connected. You won "+payout+" coins!");
-            TextView win=label("✧  ✦  COSMIC WIN  ✦  ✧",21,GOLD,true);
-            win.setShadowLayer(dp(16),0,0,0xFFFFB84D);add(content,win,-2,6);
-            win.setAlpha(0f);win.animate().alpha(1f).scaleX(1.08f).scaleY(1.08f).setDuration(450).start();
-        }else statusView.setText("The symbols drift apart. Your next spin is waiting when you are.");
+            if(winBanner==null){
+                winBanner=label("",22,GOLD,true);
+                winBanner.setBackground(panel(0xFF5A2D54,0xFF24152F,0xFFFFD36A));
+                add(content,winBanner,62,8);
+            }
+            winBanner.setText("✦  BIG WIN!  "+payout+" COINS  ✦");
+            winBanner.setShadowLayer(dp(16),0,0,0xFFFFB84D);
+            winBanner.setScaleX(.9f);winBanner.setScaleY(.9f);winBanner.setAlpha(.5f);
+            winBanner.animate().alpha(1f).scaleX(1.08f).scaleY(1.08f).setDuration(450).withEndAction(
+                ()->winBanner.animate().scaleX(1f).scaleY(1f).setDuration(180).start()).start();
+        }else {
+            statusView.setText("The symbols drift apart. Your next spin is waiting when you are.");
+            if(winBanner!=null)winBanner.setText("✧  THE COSMOS AWAITS YOUR NEXT SPIN  ✧");
+        }
         spinning=false;spinButton.setEnabled(true);
     }
 }
