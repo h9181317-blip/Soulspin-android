@@ -41,7 +41,7 @@ jobs:
               suffix_line = '        applicationIdSuffix = ".slots01"'
               pattern = r'applicationIdSuffix\s*=\s*["\'][^"\']+["\']'
           else:
-              suffix_line = '        applicationIdSuffix ".preview072"'
+              suffix_line = '        applicationIdSuffix ".slots01"'
               pattern = r'applicationIdSuffix\s+["\'][^"\']+["\']'
 
           if re.search(pattern, source):
