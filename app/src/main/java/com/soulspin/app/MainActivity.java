@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
     };
     private SharedPreferences prefs;
     private LinearLayout content;
-    private TextView balanceView, statusView, levelView, statsView, winBanner;
+    private TextView balanceView, statusView, levelView, statsView, winBanner, marqueeView;
     private TextView[][] cells=new TextView[4][5];
     private Button spinButton;
     private int bet=10;
@@ -98,6 +98,8 @@ public class MainActivity extends Activity {
     private void buildReels(){
         LinearLayout frame=vertical();frame.setPadding(dp(5),dp(8),dp(5),dp(8));
         frame.setBackground(panel(0xFF8B642D,0xFF25152E,0xFFFFD36A));frame.setElevation(dp(8));
+        marqueeView=label("✦  •  ✧  •  ✦  •  ✧  •  ✦",16,GOLD,true);
+        add(frame,marqueeView,-2,0);
         for(int r=0;r<4;r++){
             LinearLayout line=horizontal();
             for(int c=0;c<5;c++){
@@ -144,6 +146,7 @@ public class MainActivity extends Activity {
         int start=coins();if(start<bet){statusView.setText("Not enough coins for that bet. Claim your daily gift or choose a smaller bet.");return;}
         spinning=true;spinButton.setEnabled(false);setCoins(start-bet);
         statusView.setText("The celestial reels are awakening...");
+        if(marqueeView!=null){marqueeView.setAlpha(1f);marqueeView.setShadowLayer(dp(14),0,0,GOLD);}
         final int[][] result=new int[4][5];final int[] tick={0};
         Runnable roll=new Runnable(){public void run(){
             for(int r=0;r<4;r++)for(int c=0;c<5;c++){
@@ -152,16 +155,30 @@ public class MainActivity extends Activity {
                 cells[r][c].setAlpha(.65f+random.nextFloat()*.35f);
             }
             tick[0]++;
+            if(marqueeView!=null){marqueeView.setAlpha(tick[0]%2==0?1f:.58f);marqueeView.setScaleX(tick[0]%2==0?1.04f:1f);}
             if(tick[0]<18){content.postDelayed(this,55+tick[0]*13);return;}
-            for(int r=0;r<4;r++)for(int c=0;c<5;c++){
-                result[r][c]=random.nextInt(SYMBOLS.length);
-                cells[r][c].setText(SYMBOLS[result[r][c]]);
-                cells[r][c].setRotation(0);cells[r][c].setAlpha(1f);
-                cells[r][c].setBackground(panel(0xFF26365C,0xFF10172D,0xFFFFD36A));
-            }
-            settle(result);
+            for(int r=0;r<4;r++)for(int c=0;c<5;c++)result[r][c]=random.nextInt(SYMBOLS.length);
+            revealReel(result,0);
         }};
         roll.run();
+    }
+    private void revealReel(int[][] grid,int column){
+        if(column>=5){settle(grid);return;}
+        for(int r=0;r<4;r++){
+            TextView cell=cells[r][column];
+            cell.setText(SYMBOLS[grid[r][column]]);
+            cell.setRotation((r%2==0?-1:1)*8f);
+            cell.setAlpha(.25f);cell.setScaleY(.65f);
+            cell.setBackground(panel(0xFF3B4D79,0xFF121B36,column%2==0?GOLD:AQUA));
+            cell.animate().alpha(1f).rotation(0).scaleY(1f).setDuration(260)
+                .setInterpolator(new DecelerateInterpolator()).start();
+        }
+        if(marqueeView!=null){
+            marqueeView.setText("✦  REEL "+(column+1)+" LOCKED  ✦");
+            marqueeView.animate().scaleX(1.12f).scaleY(1.12f).setDuration(110)
+                .withEndAction(()->marqueeView.animate().scaleX(1f).scaleY(1f).setDuration(110).start()).start();
+        }
+        content.postDelayed(()->revealReel(grid,column+1),145);
     }
     private void settle(int[][] grid){
         int payout=0,hitLines=0;boolean[][] lit=new boolean[4][5];
@@ -185,6 +202,7 @@ public class MainActivity extends Activity {
             .putInt("xp",prefs.getInt("xp",0)+10+(payout>0?15:0)).apply();
         setCoins(total);updateLevel();updateStats();
         if(payout>0){
+            if(marqueeView!=null){marqueeView.setText("✦  COSMIC JACKPOT ENERGY  ✦");marqueeView.setTextColor(GOLD);marqueeView.setShadowLayer(dp(18),0,0,0xFFFFB84D);}
             statusView.setText("✦ COSMIC ALIGNMENT!  "+hitLines+" paylines connected. You won "+payout+" coins!");
             if(winBanner==null){
                 winBanner=label("",22,GOLD,true);
@@ -197,6 +215,7 @@ public class MainActivity extends Activity {
             winBanner.animate().alpha(1f).scaleX(1.08f).scaleY(1.08f).setDuration(450).withEndAction(
                 ()->winBanner.animate().scaleX(1f).scaleY(1f).setDuration(180).start()).start();
         }else {
+            if(marqueeView!=null){marqueeView.setText("✦  THE REELS REST  ✦");marqueeView.setAlpha(1f);}
             statusView.setText("The symbols drift apart. Your next spin is waiting when you are.");
             if(winBanner!=null)winBanner.setText("✧  THE COSMOS AWAITS YOUR NEXT SPIN  ✧");
         }
