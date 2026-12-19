@@ -22,9 +22,9 @@ jobs:
           import re
           p = Path("project/app/build.gradle")
           s = p.read_text()
-          s = re.sub(r'applicationIdSuffix\s+["\'][^"\']+["\']', 'applicationIdSuffix ".slots04"', s, count=1)
+          s = re.sub(r'applicationIdSuffix\s+["\'][^"\']+["\']', 'applicationIdSuffix ".slots05"', s, count=1)
           if 'applicationIdSuffix' not in s:
-              s = s.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix ".slots04"', 1)
+              s = s.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix ".slots05"', 1)
           p.write_text(s)
           PY
       - name: Set up Java
