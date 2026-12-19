@@ -152,47 +152,51 @@ public class MainActivity extends Activity {
     }
     private void spin(){
         if(spinning)return;
-        int start=coins();if(start<bet){statusView.setText("Not enough coins for that bet. Claim your daily gift or choose a smaller bet.");return;}
-        spinning=true;spinButton.setEnabled(false);setCoins(start-bet);
-        statusView.setText("The sacred symbols are awakening...");
-        sound(ToneGenerator.TONE_PROP_BEEP2,110);
-        if(marqueeView!=null){marqueeView.setAlpha(1f);marqueeView.setShadowLayer(dp(14),0,0,GOLD);}
-        final int[][] result=new int[4][5];final int[] tick={0};
-        Runnable roll=new Runnable(){public void run(){
-            for(int r=0;r<4;r++)for(int c=0;c<5;c++){
-                cells[r][c].setText(SYMBOLS[random.nextInt(SYMBOLS.length)]);
-                cells[r][c].setRotation((random.nextFloat()-.5f)*12);
-                cells[r][c].setAlpha(.65f+random.nextFloat()*.35f);
-            }
-            tick[0]++;
-            if(marqueeView!=null){marqueeView.setAlpha(tick[0]%2==0?1f:.58f);marqueeView.setScaleX(tick[0]%2==0?1.04f:1f);}
-            if(tick[0]<18){content.postDelayed(this,55+tick[0]*13);return;}
-            for(int r=0;r<4;r++)for(int c=0;c<5;c++)result[r][c]=random.nextInt(SYMBOLS.length);
-            revealReel(result,0);
-        }};
-        roll.run();
+        int startCoins=coins();
+        if(startCoins<bet){statusView.setText("Not enough coins for that bet. Claim your daily gift or choose a smaller bet.");return;}
+        spinning=true;spinButton.setEnabled(false);setCoins(startCoins-bet);
+        statusView.setText("The reels are gathering momentum...");
+        if(marqueeView!=null){marqueeView.setText("✦  THE COSMOS IS IN MOTION  ✦");marqueeView.setShadowLayer(dp(16),0,0,GOLD);}
+        final int[][] result=new int[4][5];
+        for(int r=0;r<4;r++)for(int c=0;c<5;c++)result[r][c]=random.nextInt(SYMBOLS.length);
+        // Each reel now has its own continuous vertical roll and its own deceleration.
+        sound(ToneGenerator.TONE_DTMF_5,180);
+        for(int column=0;column<5;column++){
+            final int reel=column;
+            content.postDelayed(()->rollReel(result,reel,0),column*165L);
+        }
     }
-    private void revealReel(int[][] grid,int column){
-        if(column>=5){settle(grid);return;}
+    private void rollReel(int[][] result,int column,int tick){
+        final int[] delays={42,42,45,48,52,58,66,76,90,108,130,155,185,220};
+        if(tick>=delays.length){
+            for(int r=0;r<4;r++){
+                TextView cell=cells[r][column];
+                cell.setText(SYMBOLS[result[r][column]]);
+                cell.setRotation(0);cell.setTranslationY(0);cell.setAlpha(1f);
+                cell.setBackground(panel(0xFF514078,0xFF171B3A,column%2==0?0xFFFFD36A:0xFF70E4DD));
+                cell.animate().scaleY(1.08f).setDuration(90).withEndAction(
+                    ()->cell.animate().scaleY(1f).setDuration(100).start()).start();
+            }
+            // A distinct mechanical stop for each reel.
+            sound(ToneGenerator.TONE_PROP_BEEP,105);
+            if(marqueeView!=null)marqueeView.setText("✦  REEL "+(column+1)+"  ✦");
+            if(column==4)content.postDelayed(()->settle(result),180);
+            return;
+        }
         for(int r=0;r<4;r++){
             TextView cell=cells[r][column];
-            cell.setText(SYMBOLS[grid[r][column]]);
-            cell.setRotation((r%2==0?-1:1)*8f);
-            cell.setAlpha(.25f);cell.setScaleY(.65f);
-            cell.setBackground(panel(0xFF514078,0xFF171B3A,column%2==0?0xFFFFD36A:0xFF70E4DD));
-            sound(ToneGenerator.TONE_PROP_BEEP,75);
-            cell.animate().alpha(1f).rotation(0).scaleY(1f).setDuration(260)
-                .setInterpolator(new DecelerateInterpolator()).start();
+            cell.setText(SYMBOLS[random.nextInt(SYMBOLS.length)]);
+            cell.setRotation((random.nextFloat()-.5f)*5f);
+            cell.setTranslationY(-dp(9));
+            cell.setAlpha(.72f);
+            cell.animate().translationY(0).alpha(1f).setDuration(delays[tick]).start();
         }
-        if(marqueeView!=null){
-            marqueeView.setText("✦  REEL "+(column+1)+" LOCKED  ✦");
-            marqueeView.animate().scaleX(1.12f).scaleY(1.12f).setDuration(110)
-                .withEndAction(()->marqueeView.animate().scaleX(1f).scaleY(1f).setDuration(110).start()).start();
-        }
-        content.postDelayed(()->revealReel(grid,column+1),145);
+        if(tick%3==0)sound(ToneGenerator.TONE_DTMF_5,55);
+        content.postDelayed(()->rollReel(result,column,tick+1),delays[tick]);
     }
-    private void sound(int tone,int duration){ if(tones!=null) try { tones.startTone(tone,duration); } catch(Exception ignored) {} }
-
+    private void sound(int tone,int duration){
+        if(tones!=null)try{tones.startTone(tone,duration);}catch(Exception ignored){}
+    }
     private void settle(int[][] grid){
         int payout=0,hitLines=0;boolean[][] lit=new boolean[4][5];
         for(int[] line:LINES){
@@ -216,7 +220,14 @@ public class MainActivity extends Activity {
             .putInt("xp",prefs.getInt("xp",0)+10+(payout>0?15:0)).apply();
         setCoins(total);updateLevel();updateStats();
         if(payout>0){
-            sound(hitLines>=4?ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD:ToneGenerator.TONE_PROP_ACK,hitLines>=4?650:260);
+            if(hitLines>=4){
+                sound(ToneGenerator.TONE_PROP_ACK,220);
+                content.postDelayed(()->sound(ToneGenerator.TONE_PROP_ACK,260),180);
+                content.postDelayed(()->sound(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD,520),390);
+            }else{
+                sound(ToneGenerator.TONE_PROP_ACK,180);
+                content.postDelayed(()->sound(ToneGenerator.TONE_PROP_ACK,240),170);
+            }
             if(marqueeView!=null){marqueeView.setText("✦  COSMIC JACKPOT ENERGY  ✦");marqueeView.setTextColor(GOLD);marqueeView.setShadowLayer(dp(18),0,0,0xFFFFB84D);}
             statusView.setText("✧ SACRED ALIGNMENT!  "+hitLines+" lines connected. You won "+payout+" coins! ✧");
             if(winBanner==null){
