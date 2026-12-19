@@ -6,8 +6,10 @@ import android.graphics.Typeface;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.media.AudioManager;
-import android.media.ToneGenerator;
+import android.media.AudioTrack;
+import android.media.AudioFormat;
+import android.os.SystemClock;
+import android.animation.ValueAnimator;
 import android.widget.FrameLayout;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -39,12 +41,11 @@ public class MainActivity extends Activity {
     private int bet=10;
     private boolean spinning=false;
     private final Random random=new Random();
-    private ToneGenerator tones;
+    private final android.os.Handler audioHandler=new android.os.Handler();
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs=getSharedPreferences("soulspin_slots",MODE_PRIVATE);
-        try { tones=new ToneGenerator(AudioManager.STREAM_MUSIC,72); } catch(Exception ignored) {}
         showGame();
     }
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
@@ -160,42 +161,95 @@ public class MainActivity extends Activity {
         final int[][] result=new int[4][5];
         for(int r=0;r<4;r++)for(int c=0;c<5;c++)result[r][c]=random.nextInt(SYMBOLS.length);
         // Each reel now has its own continuous vertical roll and its own deceleration.
-        sound(ToneGenerator.TONE_DTMF_5,180);
+        playSynth(0,2450,0);
         for(int column=0;column<5;column++){
             final int reel=column;
             content.postDelayed(()->rollReel(result,reel,0),column*165L);
         }
     }
     private void rollReel(int[][] result,int column,int tick){
-        final int[] delays={42,42,45,48,52,58,66,76,90,108,130,155,185,220};
-        if(tick>=delays.length){
-            for(int r=0;r<4;r++){
-                TextView cell=cells[r][column];
-                cell.setText(SYMBOLS[result[r][column]]);
-                cell.setRotation(0);cell.setTranslationY(0);cell.setAlpha(1f);
-                cell.setBackground(panel(0xFF514078,0xFF171B3A,column%2==0?0xFFFFD36A:0xFF70E4DD));
-                cell.animate().scaleY(1.08f).setDuration(90).withEndAction(
-                    ()->cell.animate().scaleY(1f).setDuration(100).start()).start();
+        // One smooth, frame-driven reel animation: fast at first, then a long natural ease-out.
+        final long duration=1500L+column*95L;
+        final long[] lastSwap={0L};
+        ValueAnimator reel=ValueAnimator.ofFloat(0f,1f);
+        reel.setDuration(duration);
+        reel.setInterpolator(new DecelerateInterpolator(2.15f));
+        reel.addUpdateListener(animation->{
+            float progress=(Float)animation.getAnimatedValue();
+            long now=SystemClock.elapsedRealtime();
+            long interval=(long)(34+progress*95);
+            if(now-lastSwap[0]>=interval){
+                lastSwap[0]=now;
+                for(int r=0;r<4;r++){
+                    TextView cell=cells[r][column];
+                    cell.setText(SYMBOLS[random.nextInt(SYMBOLS.length)]);
+                    cell.setRotation((random.nextFloat()-.5f)*(1.8f-progress*1.5f));
+                    cell.setTranslationY(-dp(5+(1-progress)*8));
+                    cell.setAlpha(.78f+.22f*progress);
+                }
             }
-            // A distinct mechanical stop for each reel.
-            sound(ToneGenerator.TONE_PROP_BEEP,105);
-            if(marqueeView!=null)marqueeView.setText("✦  REEL "+(column+1)+"  ✦");
-            if(column==4)content.postDelayed(()->settle(result),180);
-            return;
-        }
-        for(int r=0;r<4;r++){
-            TextView cell=cells[r][column];
-            cell.setText(SYMBOLS[random.nextInt(SYMBOLS.length)]);
-            cell.setRotation((random.nextFloat()-.5f)*5f);
-            cell.setTranslationY(-dp(9));
-            cell.setAlpha(.72f);
-            cell.animate().translationY(0).alpha(1f).setDuration(delays[tick]).start();
-        }
-        if(tick%3==0)sound(ToneGenerator.TONE_DTMF_5,55);
-        content.postDelayed(()->rollReel(result,column,tick+1),delays[tick]);
+            float pulse=(float)Math.sin(progress*Math.PI*10)*(1-progress);
+            for(int r=0;r<4;r++)cells[r][column].setTranslationY(-dp(5*(1-progress))+dp(pulse*2));
+        });
+        reel.addListener(new android.animation.AnimatorListenerAdapter(){
+            @Override public void onAnimationEnd(android.animation.Animator animation){
+                for(int r=0;r<4;r++){
+                    TextView cell=cells[r][column];
+                    cell.setText(SYMBOLS[result[r][column]]);
+                    cell.setRotation(0);cell.setTranslationY(0);cell.setAlpha(1f);
+                    cell.setBackground(panel(0xFF514078,0xFF171B3A,column%2==0?0xFFFFD36A:0xFF70E4DD));
+                    cell.animate().scaleY(1.10f).scaleX(1.04f).setDuration(110)
+                        .withEndAction(()->cell.animate().scaleY(1f).scaleX(1f).setDuration(150).start()).start();
+                }
+                // Each reel gets a distinct, warm resonant stop instead of a stock beep.
+                playSynth(1,430,column);
+                if(marqueeView!=null)marqueeView.setText("✦  REEL "+(column+1)+"  ✦");
+                if(column==4)content.postDelayed(()->settle(result),220);
+            }
+        });
+        reel.start();
     }
-    private void sound(int tone,int duration){
-        if(tones!=null)try{tones.startTone(tone,duration);}catch(Exception ignored){}
+    private void playSynth(int kind,int duration,int variation){
+        // Original synthesized audio: soft filtered rolling texture, bell-like reel stops,
+        // and a layered harmonic bloom for wins. No generic system tones.
+        new Thread(()->{
+            final int rate=44100, count=rate*duration/1000;
+            short[] pcm=new short[count];
+            double phase=0,phase2=0,phase3=0;
+            Random noise=new Random(0x51A7L+variation+SystemClock.elapsedRealtime());
+            for(int i=0;i<count;i++){
+                double t=(double)i/rate, p=(double)i/count, sample=0;
+                if(kind==0){
+                    double glide=92+145*Math.sin(p*Math.PI*.78)+34*Math.sin(p* Math.PI*5);
+                    phase+=2*Math.PI*glide/rate;
+                    phase2+=2*Math.PI*(glide*1.503)/rate;
+                    double envelope=Math.min(1,t/.16)*Math.min(1,(duration/1000.0-t)/.24);
+                    double grit=(noise.nextDouble()*2-1)*(.025+.025*Math.sin(p*Math.PI*18));
+                    sample=(Math.sin(phase)*.105+Math.sin(phase2)*.035+grit)*Math.max(0,envelope);
+                }else if(kind==1){
+                    double base=440*Math.pow(2,variation*.055);
+                    phase+=2*Math.PI*base/rate;phase2+=2*Math.PI*(base*2.01)/rate;phase3+=2*Math.PI*(base*3.98)/rate;
+                    double attack=Math.min(1,t/.012),decay=Math.exp(-t*5.2);
+                    sample=(Math.sin(phase)*.19+Math.sin(phase2)*.075+Math.sin(phase3)*.025)*attack*decay;
+                }else{
+                    double base=392+variation*18;
+                    phase+=2*Math.PI*base/rate;phase2+=2*Math.PI*(base*1.25)/rate;phase3+=2*Math.PI*(base*1.5)/rate;
+                    double attack=Math.min(1,t/.08),release=Math.min(1,(duration/1000.0-t)/.32);
+                    double swell=.72+.28*Math.sin(p*Math.PI);
+                    sample=(Math.sin(phase)*.15+Math.sin(phase2)*.09+Math.sin(phase3)*.06)*attack*Math.max(0,release)*swell;
+                }
+                pcm[i]=(short)(Math.max(-.85,Math.min(.85,sample))*32767);
+            }
+            AudioTrack track=null;
+            try{
+                track=new AudioTrack(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
+                    new AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),pcm.length*2,AudioTrack.MODE_STATIC,AudioTrack.AUDIO_SESSION_ID_GENERATE);
+                track.write(pcm,0,pcm.length);track.play();
+                Thread.sleep(duration+90L);
+            }catch(Exception ignored){}finally{if(track!=null){try{track.stop();}catch(Exception ignored){}track.release();}}
+        },"SoulSpin-Audio").start();
     }
     private void settle(int[][] grid){
         int payout=0,hitLines=0;boolean[][] lit=new boolean[4][5];
@@ -221,12 +275,9 @@ public class MainActivity extends Activity {
         setCoins(total);updateLevel();updateStats();
         if(payout>0){
             if(hitLines>=4){
-                sound(ToneGenerator.TONE_PROP_ACK,220);
-                content.postDelayed(()->sound(ToneGenerator.TONE_PROP_ACK,260),180);
-                content.postDelayed(()->sound(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD,520),390);
+                playSynth(2,1450,2);
             }else{
-                sound(ToneGenerator.TONE_PROP_ACK,180);
-                content.postDelayed(()->sound(ToneGenerator.TONE_PROP_ACK,240),170);
+                playSynth(2,980,0);
             }
             if(marqueeView!=null){marqueeView.setText("✦  COSMIC JACKPOT ENERGY  ✦");marqueeView.setTextColor(GOLD);marqueeView.setShadowLayer(dp(18),0,0,0xFFFFB84D);}
             statusView.setText("✧ SACRED ALIGNMENT!  "+hitLines+" lines connected. You won "+payout+" coins! ✧");
