@@ -38,10 +38,10 @@ jobs:
 
           source = gradle_file.read_text()
           if gradle_file.suffix == ".kts":
-              suffix_line = '        applicationIdSuffix = ".slots03"'
+              suffix_line = '        applicationIdSuffix = ".slots04"'
               pattern = r'applicationIdSuffix\s*=\s*["\'][^"\']+["\']'
           else:
-              suffix_line = '        applicationIdSuffix ".slots03"'
+              suffix_line = '        applicationIdSuffix ".slots04"'
               pattern = r'applicationIdSuffix\s+["\'][^"\']+["\']'
 
           if re.search(pattern, source):
@@ -68,7 +68,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
-          key: soulspin-debug-keystore-v1
+          key: soulspin-debug-keystore-v2
 
       - name: Create signing key on first build only
         run: |
