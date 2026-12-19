@@ -236,4 +236,29 @@ public class MainActivity extends Activity {
         }
         spinning=false;spinButton.setEnabled(true);
     }
+    private class SpiritualBackdrop extends View {
+        private final Paint p=new Paint(3);
+        SpiritualBackdrop(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float w=getWidth(),h=getHeight(),cx=w*.5f,cy=h*.43f;
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));p.setColor(0x269E8BCE);
+            float radius=Math.min(w,h)*.34f;
+            for(int n=1;n<=7;n++)canvas.drawCircle(cx,cy,radius*n/7f,p);
+            for(int n=0;n<24;n++){
+                double a=Math.PI*2*n/24.0;
+                float x=(float)(cx+Math.cos(a)*radius),y=(float)(cy+Math.sin(a)*radius);
+                canvas.drawLine(cx,cy,x,y,p);
+                double b=a+Math.PI/12;
+                canvas.drawLine(x,y,(float)(cx+Math.cos(b)*radius),(float)(cy+Math.sin(b)*radius),p);
+            }
+            p.setStyle(Paint.Style.FILL);p.setColor(0x1FFFFFFF);
+            for(int n=0;n<42;n++){
+                float x=(n*83%Math.max(1,(int)w)),y=(n*137%Math.max(1,(int)h));
+                canvas.drawCircle(x,y,dp(n%3==0?1.8f:1f),p);
+            }
+            p.setStyle(Paint.Style.STROKE);p.setColor(0x189FE6DD);p.setStrokeWidth(dp(2));
+            canvas.drawCircle(cx,cy,radius*1.12f,p);canvas.drawCircle(cx,cy,radius*1.2f,p);
+        }
+    }
 }
