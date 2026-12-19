@@ -242,10 +242,8 @@ public class MainActivity extends Activity {
             }
             AudioTrack track=null;
             try{
-                track=new AudioTrack(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
-                    new AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),pcm.length*2,AudioTrack.MODE_STATIC,AudioTrack.AUDIO_SESSION_ID_GENERATE);
+                track=new AudioTrack(android.media.AudioManager.STREAM_MUSIC,rate,AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,pcm.length*2,AudioTrack.MODE_STATIC);
                 track.write(pcm,0,pcm.length);track.play();
                 Thread.sleep(duration+90L);
             }catch(Exception ignored){}finally{if(track!=null){try{track.stop();}catch(Exception ignored){}track.release();}}
