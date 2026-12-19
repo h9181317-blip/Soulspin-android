@@ -3,6 +3,12 @@ package com.soulspin.app;
 import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Typeface;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.widget.FrameLayout;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -15,8 +21,8 @@ import java.util.*;
 public class MainActivity extends Activity {
     private static final int BG=0xFF090B1D, GOLD=0xFFFFD36A, AQUA=0xFF70E4DD, LAV=0xFFB5A1FF;
     private static final int[] SYMBOL_COLORS={0xFFFFD34E,0xFFFFE7A0,0xFF71C8FF,0xFFFF6B8A,0xFFFFD166,0xFFB5A1FF,0xFFFFA95E,0xFF7DE6D2};
-    private static final String[] SYMBOLS={"7","🔔","♦","🍒","✦","☾","☀","ॐ"};
-    private static final String[] NAMES={"Lucky Seven","Golden Bell","Diamond","Cherry","Cosmic Star","Moon","Solar Crown","Om"};
+    private static final String[] SYMBOLS={"☯","ॐ","✺","☸","☥","☾","✧","🪷"};
+    private static final String[] NAMES={"Yin & Yang","Om","Sacred Sun","Dharma Wheel","Ankh of Life","Moon Wisdom","Star of Wonder","Lotus"};
     private static final int[] MULT={10,8,7,6,5,4,3,2};
     private static final int[][] LINES={
         {0,0,0,0,0},{1,1,1,1,1},{2,2,2,2,2},{3,3,3,3,3},
@@ -33,10 +39,12 @@ public class MainActivity extends Activity {
     private int bet=10;
     private boolean spinning=false;
     private final Random random=new Random();
+    private ToneGenerator tones;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs=getSharedPreferences("soulspin_slots",MODE_PRIVATE);
+        try { tones=new ToneGenerator(AudioManager.STREAM_MUSIC,72); } catch(Exception ignored) {}
         showGame();
     }
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
@@ -70,16 +78,17 @@ public class MainActivity extends Activity {
     private int coins(){return prefs.getInt("coins",1000);}
     private void setCoins(int n){prefs.edit().putInt("coins",n).apply();if(balanceView!=null)balanceView.setText("✦  "+n+" COSMIC COINS");}
     private void showGame(){
-        LinearLayout root=vertical();
-        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF351A3B,0xFF090B1D,0xFF142A50});
+        FrameLayout root=new FrameLayout(this);
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF321342,0xFF080D25,0xFF172D52,0xFF24123A});
         root.setBackground(bg);
+        root.addView(new SpiritualBackdrop(),new FrameLayout.LayoutParams(-1,-1));
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
         content=vertical();content.setPadding(dp(14),dp(10),dp(14),dp(18));scroll.addView(content);
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
         add(content,label("✦  S O U L S P I N  ✦",27,GOLD,true),-2,12);
-        add(content,label("★  THE CELESTIAL REEL CHAMBER  ★",11,AQUA,true),-2,0);
-        add(content,label("●  ◆  ●  ◆  ●  ◆  ●  ◆  ●",15,GOLD,true),-2,1);
-        add(content,label("A universe of symbols. A moment of wonder.",13,0xFFC6CDEA,false),-2,2);
+        add(content,label("☯  THE INNER COSMOS  ☯",11,AQUA,true),-2,0);
+        add(content,label("✧  ॐ  ☸  🪷  ☯  ☾  ✺  ॐ  ✧",19,GOLD,true),-2,5);
+        add(content,label("Wisdom in every symbol • wonder in every spin",13,0xFFC6CDEA,false),-2,2);
         balanceView=label("✦  "+coins()+" COSMIC COINS",21,GOLD,true);add(content,balanceView,-2,12);
         levelView=label("",13,AQUA,true);add(content,levelView,-2,2);
         updateLevel();
@@ -91,21 +100,21 @@ public class MainActivity extends Activity {
         statsView=label("",12,0xFFC5CBE5,false);add(content,statsView,-2,8);updateStats();
         add(content,actionButton("✧  DAILY COSMIC GIFT  +100",false,this::claimDaily),48,10);
         card("HOW TO PLAY","Choose a coin bet and spin. Every spin plays all 20 paylines across the 5 reels and 4 rows. Matching symbols must begin on the left and continue across adjacent reels.");
-        card("COSMIC PAYTABLE","Solar Crown 10× • Moon 8× • Star 7× • Crystal 6× • Lotus 5× • Balance 4× • Om 3× • Stardust 2×. Three, four, or five matching symbols pay the listed multiplier.");
+        card("SYMBOLS OF WISDOM","Yin & Yang 10× • Om 8× • Sacred Sun 7× • Dharma Wheel 6× • Ankh of Life 5× • Moon Wisdom 4× • Star of Wonder 3× • Lotus 2×. Three, four, or five matching symbols pay the listed multiplier.");
         card("VIRTUAL PLAY ONLY","Coins are entertainment points with no cash value. They cannot be purchased, transferred, exchanged, or redeemed for prizes.");
         setContentView(root);
     }
     private void buildReels(){
         LinearLayout frame=vertical();frame.setPadding(dp(5),dp(8),dp(5),dp(8));
-        frame.setBackground(panel(0xFF8B642D,0xFF25152E,0xFFFFD36A));frame.setElevation(dp(8));
-        marqueeView=label("✦  •  ✧  •  ✦  •  ✧  •  ✦",16,GOLD,true);
+        frame.setBackground(panel(0xFF49336D,0xFF15152F,0xFFBFA6FF));frame.setElevation(dp(8));
+        marqueeView=label("☯  ॐ  ✧  SACRED SYMBOLS  ✧  ॐ  ☯",15,GOLD,true);
         add(frame,marqueeView,-2,0);
         for(int r=0;r<4;r++){
             LinearLayout line=horizontal();
             for(int c=0;c<5;c++){
                 int symbol=random.nextInt(SYMBOLS.length);
                 TextView cell=label(SYMBOLS[symbol],27,SYMBOL_COLORS[symbol],true);
-                cell.setBackground(panel(0xFF26365C,0xFF10172D,0xFFFFD36A));
+                cell.setBackground(panel(0xFF30365F,0xFF10172D,0xFF9E8BCE));
                 cell.setShadowLayer(dp(12),0,0,SYMBOL_COLORS[symbol]);
                 LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(54),1);
                 p.setMargins(dp(2),dp(3),dp(2),dp(3));line.addView(cell,p);cells[r][c]=cell;
@@ -145,7 +154,8 @@ public class MainActivity extends Activity {
         if(spinning)return;
         int start=coins();if(start<bet){statusView.setText("Not enough coins for that bet. Claim your daily gift or choose a smaller bet.");return;}
         spinning=true;spinButton.setEnabled(false);setCoins(start-bet);
-        statusView.setText("The celestial reels are awakening...");
+        statusView.setText("The sacred symbols are awakening...");
+        sound(ToneGenerator.TONE_PROP_BEEP2,110);
         if(marqueeView!=null){marqueeView.setAlpha(1f);marqueeView.setShadowLayer(dp(14),0,0,GOLD);}
         final int[][] result=new int[4][5];final int[] tick={0};
         Runnable roll=new Runnable(){public void run(){
@@ -169,7 +179,8 @@ public class MainActivity extends Activity {
             cell.setText(SYMBOLS[grid[r][column]]);
             cell.setRotation((r%2==0?-1:1)*8f);
             cell.setAlpha(.25f);cell.setScaleY(.65f);
-            cell.setBackground(panel(0xFF3B4D79,0xFF121B36,column%2==0?GOLD:AQUA));
+            cell.setBackground(panel(0xFF514078,0xFF171B3A,column%2==0?0xFFFFD36A:0xFF70E4DD));
+            sound(ToneGenerator.TONE_PROP_BEEP,75);
             cell.animate().alpha(1f).rotation(0).scaleY(1f).setDuration(260)
                 .setInterpolator(new DecelerateInterpolator()).start();
         }
@@ -180,6 +191,8 @@ public class MainActivity extends Activity {
         }
         content.postDelayed(()->revealReel(grid,column+1),145);
     }
+    private void sound(int tone,int duration){ if(tones!=null) try { tones.startTone(tone,duration); } catch(Exception ignored) {} }
+
     private void settle(int[][] grid){
         int payout=0,hitLines=0;boolean[][] lit=new boolean[4][5];
         for(int[] line:LINES){
@@ -192,9 +205,10 @@ public class MainActivity extends Activity {
             }
         }
         for(int r=0;r<4;r++)for(int c=0;c<5;c++)if(lit[r][c]){
-            TextView cell=cells[r][c];cell.setBackground(panel(0xFF70558C,0xFF39265C,GOLD));
-            cell.animate().scaleX(1.16f).scaleY(1.16f).setDuration(180)
-                .withEndAction(()->cell.animate().scaleX(1f).scaleY(1f).setDuration(220).start()).start();
+            TextView cell=cells[r][c];cell.setBackground(panel(0xFF8B65B8,0xFF39265C,GOLD));
+            cell.setShadowLayer(dp(22),0,0,GOLD);
+            cell.animate().scaleX(1.28f).scaleY(1.28f).alpha(.72f).setDuration(190)
+                .withEndAction(()->cell.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(240).start()).start();
         }
         int total=coins()+payout,played=prefs.getInt("played",0)+1;
         int wins=prefs.getInt("wins",0)+(payout>0?1:0),earned=prefs.getInt("earned",0)+payout;
@@ -202,8 +216,9 @@ public class MainActivity extends Activity {
             .putInt("xp",prefs.getInt("xp",0)+10+(payout>0?15:0)).apply();
         setCoins(total);updateLevel();updateStats();
         if(payout>0){
+            sound(hitLines>=4?ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD:ToneGenerator.TONE_PROP_ACK,hitLines>=4?650:260);
             if(marqueeView!=null){marqueeView.setText("✦  COSMIC JACKPOT ENERGY  ✦");marqueeView.setTextColor(GOLD);marqueeView.setShadowLayer(dp(18),0,0,0xFFFFB84D);}
-            statusView.setText("✦ COSMIC ALIGNMENT!  "+hitLines+" paylines connected. You won "+payout+" coins!");
+            statusView.setText("✧ SACRED ALIGNMENT!  "+hitLines+" lines connected. You won "+payout+" coins! ✧");
             if(winBanner==null){
                 winBanner=label("",22,GOLD,true);
                 winBanner.setBackground(panel(0xFF5A2D54,0xFF24152F,0xFFFFD36A));
@@ -216,7 +231,7 @@ public class MainActivity extends Activity {
                 ()->winBanner.animate().scaleX(1f).scaleY(1f).setDuration(180).start()).start();
         }else {
             if(marqueeView!=null){marqueeView.setText("✦  THE REELS REST  ✦");marqueeView.setAlpha(1f);}
-            statusView.setText("The symbols drift apart. Your next spin is waiting when you are.");
+            statusView.setText("The symbols drift apart. Breathe, reflect, and spin again when ready.");
             if(winBanner!=null)winBanner.setText("✧  THE COSMOS AWAITS YOUR NEXT SPIN  ✧");
         }
         spinning=false;spinButton.setEnabled(true);
