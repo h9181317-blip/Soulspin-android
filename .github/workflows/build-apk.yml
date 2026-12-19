@@ -1,111 +1,61 @@
 name: Build SoulSpin APK
-
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-      - soulspin-slots-standalone
+    branches: [main, soulspin-slots-standalone]
   pull_request:
-    branches:
-      - main
-
+    branches: [main]
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out project
         uses: actions/checkout@v4
-
       - name: Extract SoulSpin project
         run: unzip -o SoulSpin-Android-Starter.zip -d project
-
       - name: Apply updated SoulSpin app code
         run: cp app/src/main/java/com/soulspin/app/MainActivity.java project/app/src/main/java/com/soulspin/app/MainActivity.java
-
-      - name: Give this build a fresh install identity
+      - name: Configure package identity
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-
-          groovy = Path("project/app/build.gradle")
-          kotlin = Path("project/app/build.gradle.kts")
-          gradle_file = groovy if groovy.exists() else kotlin
-          if not gradle_file.exists():
-              raise SystemExit("Could not find app/build.gradle or app/build.gradle.kts")
-
-          source = gradle_file.read_text()
-          if gradle_file.suffix == ".kts":
-              suffix_line = '        applicationIdSuffix = ".slots04"'
-              pattern = r'applicationIdSuffix\s*=\s*["\'][^"\']+["\']'
-          else:
-              suffix_line = '        applicationIdSuffix ".slots04"'
-              pattern = r'applicationIdSuffix\s+["\'][^"\']+["\']'
-
-          if re.search(pattern, source):
-              source = re.sub(pattern, suffix_line.strip(), source, count=1)
-          else:
-              source = source.replace("defaultConfig {", "defaultConfig {\n" + suffix_line, 1)
-
-          gradle_file.write_text(source)
-          print(f"Configured install identity in {gradle_file}")
+          p = Path("project/app/build.gradle")
+          s = p.read_text()
+          s = re.sub(r'applicationIdSuffix\s+["\'][^"\']+["\']', 'applicationIdSuffix ".slots04"', s, count=1)
+          if 'applicationIdSuffix' not in s:
+              s = s.replace("defaultConfig {", 'defaultConfig {\n        applicationIdSuffix ".slots04"', 1)
+          p.write_text(s)
           PY
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
       - name: Restore persistent SoulSpin debug signing key
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
           key: soulspin-debug-keystore-v2
-
       - name: Create signing key on first build only
         run: |
           mkdir -p "$HOME/.android"
           if [ ! -f "$HOME/.android/debug.keystore" ]; then
             keytool -genkeypair -noprompt -keystore "$HOME/.android/debug.keystore" -storetype JKS -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
           fi
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
-
-      - name: Explicitly configure SoulSpin signing key
+      - name: Explicitly configure persistent signing
         run: |
           cp "$HOME/.android/debug.keystore" project/soulspin-signing.keystore
           python3 - <<'PY'
           from pathlib import Path
           import re
-
-          groovy = Path("project/app/build.gradle")
-          kotlin = Path("project/app/build.gradle.kts")
-          gradle_file = groovy if groovy.exists() else kotlin
-          source = gradle_file.read_text()
-
-          if gradle_file.suffix == ".kts":
-              signing = '''
-              signingConfigs {
-                  soulspin {
-                      storeFile = rootProject.file("soulspin-signing.keystore")
-                      storePassword = "android"
-                      keyAlias = "androiddebugkey"
-                      keyPassword = "android"
-                  }
-              }
-              '''
-              source = re.sub(r'android\\s*\\{', lambda m: m.group(0) + signing, source, count=1)
-              pattern = r'(buildTypes\\s*\\{\\s*getByName\\(["\']debug["\']\\)\\s*\\{)'
-              source, n = re.subn(pattern, r'\\1\\n            signingConfig = signingConfigs.getByName("soulspin")', source, count=1)
-          else:
-              signing = '''
+          p = Path("project/app/build.gradle")
+          s = p.read_text()
+          signing = '''
               signingConfigs {
                   soulspin {
                       storeFile file("$rootProject.projectDir/soulspin-signing.keystore")
@@ -114,20 +64,15 @@ jobs:
                       keyPassword "android"
                   }
               }
-              '''
-              source = re.sub(r'android\\s*\\{', lambda m: m.group(0) + signing, source, count=1)
-              pattern = r'(buildTypes\\s*\\{\\s*debug\\s*\\{)'
-              source, n = re.subn(pattern, r'\\1\\n            signingConfig signingConfigs.soulspin', source, count=1)
-
+          '''
+          s = re.sub(r'android\s*\{', lambda m: m.group(0) + signing, s, count=1)
+          s, n = re.subn(r'(buildTypes\s*\{\s*debug\s*\{)', r'\1\n            signingConfig signingConfigs.soulspin', s, count=1)
           if n != 1:
-              raise SystemExit("Could not safely attach the persistent SoulSpin signing config to the debug build type")
-          gradle_file.write_text(source)
-          print("Explicit persistent signing config installed")
+              raise SystemExit("Could not attach persistent signing config")
+          p.write_text(s)
           PY
-
       - name: Build APK
         run: gradle -p project assembleDebug
-
       - name: Verify APK signing certificate
         run: |
           APK="$(find project/app/build/outputs/apk/debug -name '*.apk' -print -quit)"
@@ -135,7 +80,6 @@ jobs:
           jarsigner -verify "$APK"
           unzip -p "$APK" META-INF/CERT.RSA > /tmp/soulspin-cert.der
           keytool -printcert -file /tmp/soulspin-cert.der
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
