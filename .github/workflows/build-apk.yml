@@ -50,27 +50,25 @@ jobs:
       - name: Explicitly configure persistent signing
         run: |
           cp "$HOME/.android/debug.keystore" project/soulspin-signing.keystore
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("project/app/build.gradle")
-          s = p.read_text()
-          signing = '''
+          cat >> project/app/build.gradle <<'GRADLE'
+
+          // Force the same cached signing key for every SoulSpin debug APK.
+          android {
               signingConfigs {
                   soulspin {
-                      storeFile file("$rootProject.projectDir/soulspin-signing.keystore")
+                      storeFile rootProject.file("soulspin-signing.keystore")
                       storePassword "android"
                       keyAlias "androiddebugkey"
                       keyPassword "android"
                   }
               }
-          '''
-          s = re.sub(r'android\s*\{', lambda m: m.group(0) + signing, s, count=1)
-          s, n = re.subn(r'(buildTypes\s*\{\s*debug\s*\{)', r'\1\n            signingConfig signingConfigs.soulspin', s, count=1)
-          if n != 1:
-              raise SystemExit("Could not attach persistent signing config")
-          p.write_text(s)
-          PY
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.soulspin
+                  }
+              }
+          }
+          GRADLE
       - name: Build APK
         run: gradle -p project assembleDebug
       - name: Verify APK signing certificate
